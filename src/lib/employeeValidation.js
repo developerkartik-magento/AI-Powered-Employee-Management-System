@@ -1,3 +1,5 @@
+import { getAllReportIds } from './orgChart'
+
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/
 const PHONE_RE = /^\+?[\d\s()-]{7,20}$/
 const ID_RE = /^[A-Za-z]{2,5}-\d{3,6}$/
@@ -54,6 +56,8 @@ export function validateEmployee(values, employees = [], editingId = null) {
 
   if (values.managerId && values.managerId === editingId) {
     errors.managerId = 'An employee cannot report to themselves.'
+  } else if (values.managerId && editingId && getAllReportIds(editingId, employees).has(values.managerId)) {
+    errors.managerId = 'This person already reports to them. Pick someone outside their team.'
   }
 
   return errors

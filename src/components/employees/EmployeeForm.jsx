@@ -5,6 +5,7 @@ import { useEmployees } from '@/context/EmployeeContext'
 import { EMPLOYEE_STATUSES, LOCATIONS } from '@/config/employee'
 import { REQUIRED_FIELDS, validateEmployee } from '@/lib/employeeValidation'
 import { fullName } from '@/lib/format'
+import { getAllReportIds } from '@/lib/orgChart'
 
 const emptyEmployee = {
   firstName: '',
@@ -61,14 +62,14 @@ export default function EmployeeForm({ mode = 'create', initialValues, onSubmit,
   const [submitted, setSubmitted] = useState(false)
   const [saving, setSaving] = useState(false)
 
-  const managerOptions = useMemo(
-    () =>
-      employees
-        .filter((e) => e.id !== editingId && (e.status !== 'Inactive' || e.id === initialValues?.managerId))
+  // Everyone except the employee and their own team (choosing one of those would create a reporting loop).
+  const managerOptions = useMemo(() => {
+    const ownTeam = editingId ? getAllReportIds(editingId, employees) : new Set()
+    return employees
+        .filter((e) => e.id !== editingId && !ownTeam.has(e.id) && (e.status !== 'Inactive' || e.id === initialValues?.managerId))
         .sort((a, b) => fullName(a).localeCompare(fullName(b)))
-        .map((e) => ({ value: e.id, label: `${fullName(e)} — ${e.designation}` })),
-    [employees, editingId, initialValues?.managerId],
-  )
+        .map((e) => ({ value: e.id, label: `${fullName(e)} — ${e.designation}` }))
+  }, [employees, editingId, initialValues?.managerId])
 
   const update = (field) => (event) => {
     const next = { ...values, [field]: event.target.value }

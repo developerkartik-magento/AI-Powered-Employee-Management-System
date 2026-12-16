@@ -19,6 +19,7 @@ import {
 import { Avatar, Badge, Button, Card, CardContent, CardHeader, EmptyState } from '@/components/ui'
 import EmployeeIdentity from '@/components/employees/EmployeeIdentity'
 import EmployeeStatusBadge from '@/components/employees/EmployeeStatusBadge'
+import ReportingLine from '@/components/employees/ReportingLine'
 import { useEmployees } from '@/context/EmployeeContext'
 import { useEmployeeActions } from '@/hooks/useEmployeeActions'
 import { formatDate, formatTenure, fullName } from '@/lib/format'
@@ -64,8 +65,6 @@ export default function EmployeeDetails() {
   }
 
   const name = fullName(employee)
-  const manager = employee.managerId ? getEmployee(employee.managerId) : null
-  const directReports = employees.filter((e) => e.managerId === employee.id)
   const department = departments.find((d) => d.name === employee.department)
   const departmentHead = department ? getEmployee(department.headId) : null
   const departmentSize = employees.filter((e) => e.department === employee.department).length
@@ -160,6 +159,8 @@ export default function EmployeeDetails() {
         </div>
 
         <div className="space-y-6">
+          <ReportingLine employee={employee} />
+
           <Card>
             <CardHeader title="Department" />
             <CardContent className="space-y-4">
@@ -186,33 +187,6 @@ export default function EmployeeDetails() {
             </CardContent>
           </Card>
 
-          <Card>
-            <CardHeader title="Reporting manager" />
-            <CardContent>
-              {manager ? (
-                <EmployeeIdentity employee={manager} subtitle={`${manager.designation} · ${manager.department}`} size="md" />
-              ) : (
-                <p className="text-sm text-fg-muted">No reporting manager assigned.</p>
-              )}
-            </CardContent>
-          </Card>
-
-          <Card>
-            <CardHeader title="Direct reports" description={`${directReports.length} ${directReports.length === 1 ? 'person' : 'people'}`} />
-            <CardContent>
-              {directReports.length ? (
-                <ul className="space-y-3">
-                  {directReports.map((r) => (
-                    <li key={r.id}>
-                      <EmployeeIdentity employee={r} subtitle={r.designation} />
-                    </li>
-                  ))}
-                </ul>
-              ) : (
-                <p className="text-sm text-fg-muted">No direct reports.</p>
-              )}
-            </CardContent>
-          </Card>
         </div>
       </div>
 

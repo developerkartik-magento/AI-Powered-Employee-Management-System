@@ -1,10 +1,11 @@
-import { LayoutDashboard, Users, Building2, Sparkles, Settings } from 'lucide-react'
+import { LayoutDashboard, Users, Building2, Network, Sparkles, Settings } from 'lucide-react'
 
 /** Single source of truth for sidebar items and header titles. */
 export const mainNav = [
   { label: 'Dashboard', path: '/', icon: LayoutDashboard, end: true },
   { label: 'Employees', path: '/employees', icon: Users },
   { label: 'Departments', path: '/departments', icon: Building2 },
+  { label: 'Org chart', path: '/org-chart', icon: Network },
   { label: 'AI Assistant', path: '/ai-assistant', icon: Sparkles, badge: 'New' },
 ]
 
@@ -37,7 +38,7 @@ export function getBreadcrumbs(pathname, { getEmployee, getDepartment } = {}) {
     if (!action) return [{ label: 'Departments', to: '/departments' }, { label: getDepartment?.(id)?.name ?? id }]
   }
 
-  const single = { 'ai-assistant': 'AI Assistant', settings: 'Settings', 'design-system': 'Design system' }
+  const single = { 'org-chart': 'Org chart', 'ai-assistant': 'AI Assistant', settings: 'Settings', 'design-system': 'Design system' }
   if (parts.length === 1 && single[section]) return [{ label: single[section] }]
 
   return [{ label: 'Page not found' }]

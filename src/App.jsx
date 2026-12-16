@@ -18,6 +18,7 @@ const EmployeeDetails = lazy(() => import('@/pages/employees/EmployeeDetails'))
 const EmployeeEdit = lazy(() => import('@/pages/employees/EmployeeEdit'))
 const DepartmentList = lazy(() => import('@/pages/departments/DepartmentList'))
 const DepartmentDetails = lazy(() => import('@/pages/departments/DepartmentDetails'))
+const OrgChart = lazy(() => import('@/pages/OrgChart'))
 const AiAssistant = lazy(() => import('@/pages/AiAssistant'))
 const Settings = lazy(() => import('@/pages/Settings'))
 const DesignSystem = lazy(() => import('@/pages/DesignSystem'))
@@ -48,6 +49,7 @@ export default function App() {
                       <Route index element={<DepartmentList />} />
                       <Route path=":code" element={<DepartmentDetails />} />
                     </Route>
+                    <Route path="org-chart" element={<OrgChart />} />
                     <Route path="ai-assistant" element={<AiAssistant />} />
                     <Route path="settings" element={<Settings />} />
                     <Route path="design-system" element={<DesignSystem />} />
