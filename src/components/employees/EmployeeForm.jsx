@@ -6,7 +6,7 @@ import { EMPLOYEE_STATUSES, LOCATIONS } from '@/config/employee'
 import { REQUIRED_FIELDS, validateEmployee } from '@/lib/employeeValidation'
 import { fullName } from '@/lib/format'
 
-export const emptyEmployee = {
+const emptyEmployee = {
   firstName: '',
   lastName: '',
   email: '',

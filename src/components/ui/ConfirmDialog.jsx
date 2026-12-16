@@ -21,7 +21,7 @@ export default function ConfirmDialog({
       title={title}
       footer={
         <>
-          <Button variant="secondary" onClick={onCancel}>{cancelLabel}</Button>
+          <Button variant="secondary" onClick={onCancel} data-autofocus>{cancelLabel}</Button>
           <Button variant={variant} onClick={onConfirm}>{confirmLabel}</Button>
         </>
       }

@@ -146,3 +146,30 @@ export async function login({ email, password, remember }) {
 export function logout() {
   clearSession()
 }
+
+function saveUser(updated) {
+  writeJSON(USERS_KEY, getUsers().map((u) => (u.id === updated.id ? updated : u)))
+}
+
+function requireUser(userId) {
+  const user = getUsers().find((u) => u.id === userId)
+  if (!user) throw new Error('Your account could not be found. Please sign in again.')
+  return user
+}
+
+/** Update the signed-in user's profile details (email can't be changed here). */
+export function updateProfile(userId, { name, organization, role }) {
+  const user = requireUser(userId)
+  const updated = { ...user, name: name.trim(), organization: organization.trim(), role }
+  saveUser(updated)
+  return toPublicUser(updated)
+}
+
+/** Change the password after checking the current one. */
+export async function changePassword(userId, { currentPassword, newPassword }) {
+  const user = requireUser(userId)
+  const currentHash = await hashPassword(currentPassword, user.salt)
+  if (!safeEqual(currentHash, user.passwordHash)) throw new Error('Your current password is incorrect.')
+  const salt = randomHex(16)
+  saveUser({ ...user, salt, passwordHash: await hashPassword(newPassword, salt) })
+}

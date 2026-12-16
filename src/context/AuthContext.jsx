@@ -34,8 +34,21 @@ export function AuthProvider({ children }) {
     setUser(null)
   }, [])
 
-  const value = useMemo(() => ({ user, isAuthenticated: !!user, signedOut, login, register, logout }),
-    [user, signedOut, login, register, logout],)
+  const updateProfile = useCallback(
+    (data) => {
+      const u = authService.updateProfile(user.id, data)
+      setUser(u)
+      return u
+    },
+    [user],
+  )
+
+  const changePassword = useCallback((data) => authService.changePassword(user.id, data), [user])
+
+  const value = useMemo(
+    () => ({ user, isAuthenticated: !!user, signedOut, login, register, logout, updateProfile, changePassword }),
+    [user, signedOut, login, register, logout, updateProfile, changePassword],
+  )
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
 }
 

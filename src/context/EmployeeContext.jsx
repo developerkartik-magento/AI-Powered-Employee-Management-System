@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useMemo, useState } from 'react'
+import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
 import * as employeeService from '@/services/employeeService'
 import * as departmentService from '@/services/departmentService'
 
@@ -19,6 +19,17 @@ export function EmployeeProvider({ children }) {
     setDepartments(departmentService.getDepartments())
     setActivities(employeeService.getActivities())
   }, [])
+
+  // Another tab changed the data: pick it up so both tabs agree.
+  useEffect(() => {
+    const onStorage = (e) => {
+      if (e.key === null || e.key.startsWith('peoplehub.employees') || e.key.startsWith('peoplehub.departments') || e.key.startsWith('peoplehub.activities')) {
+        refresh()
+      }
+    }
+    window.addEventListener('storage', onStorage)
+    return () => window.removeEventListener('storage', onStorage)
+  }, [refresh])
 
   const withRefresh = useCallback(
     (fn) =>
@@ -42,7 +53,11 @@ export function EmployeeProvider({ children }) {
       createEmployee: withRefresh(employeeService.createEmployee),
       updateEmployee: withRefresh(employeeService.updateEmployee),
       setEmployeeStatus: withRefresh(employeeService.setEmployeeStatus),
-      deleteEmployee: withRefresh(employeeService.deleteEmployee),
+      deleteEmployee: withRefresh((id) => {
+        const removed = employeeService.deleteEmployee(id)
+        departmentService.clearDepartmentHead(id)
+        return removed
+      }),
       getDepartment: (code) => deptByCode.get(code) ?? null,
       createDepartment: withRefresh(departmentService.createDepartment),
       updateDepartment: withRefresh(departmentService.updateDepartment),

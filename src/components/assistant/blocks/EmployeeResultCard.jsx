@@ -16,7 +16,7 @@ export default function EmployeeResultCard({ employee, highlightSkill }) {
     },
   ]
   return (
-    <div className="relative flex flex-col rounded-lg border border-border bg-surface p-3.5 transition-shadow hover:shadow-card">
+    <div className="relative flex min-w-0 flex-col rounded-lg border border-border bg-surface p-3.5 transition-shadow hover:shadow-card">
       <div className="flex items-start gap-3">
         <Avatar name={employee.name} size="md" />
         <div className="min-w-0 flex-1">

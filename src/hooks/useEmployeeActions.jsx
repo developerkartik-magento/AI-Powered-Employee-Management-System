@@ -8,7 +8,7 @@ import { fullName } from '@/lib/format'
  * Returns request functions plus the dialog element to render once.
  */
 export function useEmployeeActions({ onDeleted } = {}) {
-  const { deleteEmployee, setEmployeeStatus, employees } = useEmployees()
+  const { deleteEmployee, setEmployeeStatus, employees, departments } = useEmployees()
   const toast = useToast()
   const [pending, setPending] = useState(null) // { type, employee }
 
@@ -37,6 +37,7 @@ export function useEmployeeActions({ onDeleted } = {}) {
   }
 
   const reportCount = pending ? employees.filter((e) => e.managerId === pending.employee.id).length : 0
+  const headOf = pending ? departments.filter((d) => d.headId === pending.employee.id).map((d) => d.name) : []
 
   const copy = {
     delete: {
@@ -46,6 +47,7 @@ export function useEmployeeActions({ onDeleted } = {}) {
       description: (name) =>
         `${name} will be permanently removed from the directory.` +
         (reportCount ? ` Their ${reportCount} direct report(s) will be left without a reporting manager.` : '') +
+        (headOf.length ? ` ${headOf.join(' and ')} will have no department head.` : '') +
         ' Consider deactivating instead to keep their record.',
     },
     deactivate: {

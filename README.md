@@ -12,6 +12,13 @@ npm run dev
 
 Then open http://localhost:5173.
 
+Other scripts:
+
+| Command         | What it does                                     |
+| --------------- | ------------------------------------------------ |
+| `npm run build` | Production build into `dist/`                    |
+| `npm run lint`  | ESLint (React, hooks and accessibility rules)    |
+
 ## Demo HR account
 
 A demo account is created automatically, so you can sign in without registering:
@@ -29,6 +36,9 @@ password is public).
 You can also click **Create an HR account** to register your own account.
 
 ## Notes
+
+- **Settings** (sidebar) lets you edit your profile, change your password, pick a
+  theme, reset the demo data and clear AI Assistant history.
 
 - Accounts, sessions and app data are stored only in this browser. Passwords are
   hashed (PBKDF2 + salt), but real authentication needs a backend.

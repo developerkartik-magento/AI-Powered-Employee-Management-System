@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
 import { ArrowDown, ArrowUp, ArrowUpDown } from 'lucide-react'
 import { cn } from '@/lib/cn'
 import EmptyState from './EmptyState'
@@ -8,10 +8,12 @@ import Pagination from './Pagination'
 /**
  * Generic data table.
  * columns: [{ key, header, render?: (row) => node, sortable?: bool, sortValue?: (row) => value,
- *            align?: 'left'|'right'|'center', className? }]
+ *            align?: 'left'|'right'|'center', className?, wrap?: bool (allow cell text to wrap) }]
  * rows:    array of objects; `rowKey` names the unique id field (default "id").
  * pageSize: when set, rows are paginated after sorting.
  * pageResetKey: change it (e.g. when filters change) to jump back to page 1.
+ * renderMobileItem: optional (row) => node. Below the xl breakpoint (phones, tablets, small laptops) rows render
+ *   as a card list (with a sort picker) instead of a wide, sideways-scrolling table.
  */
 export default function DataTable({
   columns,
@@ -24,12 +26,18 @@ export default function DataTable({
   pageSize,
   pageResetKey,
   initialSort = { key: null, dir: 'asc' },
+  renderMobileItem,
   className,
 }) {
   const [sort, setSort] = useState(initialSort)
   const [page, setPage] = useState(1)
 
-  useEffect(() => setPage(1), [pageResetKey])
+  // Back to page 1 when filters change (adjusting state during render, not in an effect).
+  const [lastResetKey, setLastResetKey] = useState(pageResetKey)
+  if (lastResetKey !== pageResetKey) {
+    setLastResetKey(pageResetKey)
+    setPage(1)
+  }
 
   const sorted = useMemo(() => {
     if (!sort.key) return rows
@@ -56,9 +64,58 @@ export default function DataTable({
 
   const alignClass = (align) => (align === 'right' ? 'text-right' : align === 'center' ? 'text-center' : 'text-left')
 
+  const sortableColumns = columns.filter((c) => c.sortable)
+
   return (
     <div className={cn('overflow-hidden rounded-card border border-border bg-surface shadow-card', className)}>
-      <div className="overflow-x-auto">
+      {renderMobileItem && (
+        <div className="xl:hidden">
+          {sortableColumns.length > 0 && rows.length > 1 && (
+            <div className="flex items-center gap-2 border-b border-border bg-slate-50/80 px-4 py-2.5">
+              <label htmlFor="mobile-sort" className="text-xs font-medium text-fg-muted">
+                Sort by
+              </label>
+              <select
+                id="mobile-sort"
+                value={sort.key ?? ''}
+                onChange={(e) => setSort((s) => ({ key: e.target.value || null, dir: s.dir }))}
+                className="h-8 min-w-0 flex-1 rounded-md border border-border bg-surface px-2 text-sm text-fg focus:border-primary-500 focus:ring-3 focus:ring-primary-100 focus:outline-none"
+              >
+                {!sort.key && <option value="">Default</option>}
+                {sortableColumns.map((c) => (
+                  <option key={c.key} value={c.key}>
+                    {c.header}
+                  </option>
+                ))}
+              </select>
+              <button
+                type="button"
+                onClick={() => setSort((s) => ({ ...s, dir: s.dir === 'asc' ? 'desc' : 'asc' }))}
+                disabled={!sort.key}
+                aria-label={sort.dir === 'asc' ? 'Sorted ascending, switch to descending' : 'Sorted descending, switch to ascending'}
+                className="rounded-md border border-border bg-surface p-1.5 text-fg-muted hover:text-fg disabled:opacity-50"
+              >
+                {sort.dir === 'asc' ? <ArrowUp className="size-4" aria-hidden="true" /> : <ArrowDown className="size-4" aria-hidden="true" />}
+              </button>
+            </div>
+          )}
+          <ul className="divide-y divide-border">
+            {loading
+              ? Array.from({ length: 4 }).map((_, i) => (
+                  <li key={`sk-${i}`} className="space-y-2 px-4 py-4">
+                    <Skeleton className="h-4 w-1/2" />
+                    <Skeleton className="h-3 w-3/4" />
+                  </li>
+                ))
+              : visible.map((row) => (
+                  <li key={row[rowKey]} className="px-4 py-3.5">
+                    {renderMobileItem(row)}
+                  </li>
+                ))}
+          </ul>
+        </div>
+      )}
+      <div className={cn('overflow-x-auto', renderMobileItem && 'hidden xl:block')}>
         <table className="w-full min-w-[640px] border-collapse text-sm">
           <thead className="bg-slate-50/80">
             <tr className="border-b border-border">
@@ -71,7 +128,7 @@ export default function DataTable({
                     scope="col"
                     aria-sort={active ? (sort.dir === 'asc' ? 'ascending' : 'descending') : undefined}
                     className={cn(
-                      'px-4 py-3 text-xs font-medium tracking-wide whitespace-nowrap text-fg-muted uppercase',
+                      'px-3 py-3 text-xs font-medium tracking-wide whitespace-nowrap text-fg-muted uppercase 2xl:px-4',
                       alignClass(col.align),
                       col.className,
                     )}
@@ -98,7 +155,7 @@ export default function DataTable({
               ? Array.from({ length: 5 }).map((_, i) => (
                   <tr key={`sk-${i}`}>
                     {columns.map((col) => (
-                      <td key={col.key} className="px-4 py-3.5">
+                      <td key={col.key} className="px-3 py-3.5 2xl:px-4">
                         <Skeleton className="h-4 w-3/4" />
                       </td>
                     ))}
@@ -113,7 +170,7 @@ export default function DataTable({
                     {columns.map((col) => (
                       <td
                         key={col.key}
-                        className={cn('px-4 py-3 whitespace-nowrap text-fg', alignClass(col.align), col.className)}
+                        className={cn('px-3 py-3 text-fg 2xl:px-4', col.wrap ? 'min-w-40' : 'whitespace-nowrap', alignClass(col.align), col.className)}
                       >
                         {col.render ? col.render(row) : row[col.key]}
                       </td>

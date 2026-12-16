@@ -20,7 +20,7 @@ export default function EmployeeResultsBlock({ employees, total, highlightSkill,
   const shown = expanded ? employees : employees.slice(0, INITIAL)
   return (
     <div className="space-y-3">
-      <div className="grid gap-3 sm:grid-cols-2 2xl:grid-cols-3">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 2xl:grid-cols-3">
         {shown.map((e) => (
           <EmployeeResultCard key={e.id} employee={e} highlightSkill={highlightSkill} />
         ))}

@@ -94,7 +94,7 @@ export default function DepartmentDetails() {
         <StatCard label="Inactive" value={metrics.inactive} icon={UserX} tone="neutral" />
       </div>
 
-      <div className="grid gap-6 lg:grid-cols-3">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
         <Card className="h-fit">
           <CardHeader title="Department head" />
           <CardContent>

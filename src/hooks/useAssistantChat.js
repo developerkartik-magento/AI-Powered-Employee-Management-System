@@ -1,8 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { sendToAssistant } from '@/ai/assistantService'
-import { readJSON, writeJSON } from '@/services/storage'
-
-const STORAGE_KEY = 'peoplehub.assistant.conversations.v1'
+import { loadConversations, saveConversations } from '@/services/assistantHistoryService'
 const MAX_CONVERSATIONS = 20
 
 const uid = () => `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`
@@ -10,7 +8,7 @@ const uid = () => `${Date.now().toString(36)}-${Math.random().toString(36).slice
 const newConversation = () => ({ id: uid(), title: 'New conversation', createdAt: new Date().toISOString(), updatedAt: new Date().toISOString(), messages: [] })
 
 function load() {
-  const saved = readJSON(STORAGE_KEY)
+  const saved = loadConversations()
   if (saved?.conversations?.length) return saved
   const first = newConversation()
   return { conversations: [first], activeId: first.id }
@@ -25,7 +23,7 @@ export function useAssistantChat() {
   const [pending, setPending] = useState(null) // { status, steps: [{ name, summary?, done }] }
   const abortRef = useRef(null)
 
-  useEffect(() => writeJSON(STORAGE_KEY, state), [state])
+  useEffect(() => saveConversations(state), [state])
   useEffect(() => () => abortRef.current?.abort(), [])
 
   const active = state.conversations.find((c) => c.id === state.activeId) ?? state.conversations[0]

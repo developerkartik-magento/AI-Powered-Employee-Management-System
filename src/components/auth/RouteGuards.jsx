@@ -1,4 +1,6 @@
+import { Suspense } from 'react'
 import { Navigate, Outlet, useLocation } from 'react-router-dom'
+import { Loading } from '@/components/ui'
 import { useAuth } from '@/context/AuthContext'
 
 /** Renders child routes only for signed-in users; otherwise sends them to /login. */
@@ -21,5 +23,9 @@ export function PublicOnly() {
     const to = from ? `${from.pathname}${from.search ?? ''}` : '/'
     return <Navigate to={to} replace />
   }
-  return <Outlet />
+  return (
+    <Suspense fallback={<Loading fullPage label="Loading…" />}>
+      <Outlet />
+    </Suspense>
+  )
 }

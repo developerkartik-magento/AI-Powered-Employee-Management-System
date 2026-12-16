@@ -86,6 +86,16 @@ export function deleteDepartment(code) {
   return department
 }
 
+/** Called when an employee is deleted, so no department points at them as head. */
+export function clearDepartmentHead(employeeId) {
+  const departments = getDepartments()
+  if (!departments.some((d) => d.headId === employeeId)) return
+  writeJSON(
+    DEPARTMENTS_KEY,
+    departments.map((d) => (d.headId === employeeId ? { ...d, headId: null } : d)),
+  )
+}
+
 export function resetDepartmentData() {
   removeKey(DEPARTMENTS_KEY)
   return ensureSeeded()

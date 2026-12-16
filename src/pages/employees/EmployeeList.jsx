@@ -60,13 +60,12 @@ export default function EmployeeList() {
 
   const columns = useMemo(
     () => [
-      { key: 'id', header: 'Employee ID', sortable: true, render: (e) => <span className="font-medium text-fg-muted">{e.id}</span> },
-      { key: 'name', header: 'Employee name', sortable: true, sortValue: fullName, render: (e) => <EmployeeIdentity employee={e} /> },
-      { key: 'email', header: 'Email', sortable: true, render: (e) => <span className="text-fg-muted">{e.email}</span> },
-      { key: 'designation', header: 'Designation', sortable: true },
+      { key: 'id', header: 'ID', sortable: true, render: (e) => <span className="font-medium text-fg-muted">{e.id}</span> },
+      { key: 'name', header: 'Employee', sortable: true, sortValue: fullName, render: (e) => <EmployeeIdentity employee={e} subtitle={e.email} /> },
+      { key: 'designation', header: 'Designation', sortable: true, wrap: true },
       { key: 'department', header: 'Department', sortable: true },
-      { key: 'location', header: 'Location', sortable: true },
-      { key: 'joiningDate', header: 'Joining date', sortable: true, render: (e) => formatDate(e.joiningDate) },
+      { key: 'location', header: 'Location', sortable: true, className: 'hidden 2xl:table-cell' },
+      { key: 'joiningDate', header: 'Joining date', sortable: true, className: 'hidden 2xl:table-cell', render: (e) => formatDate(e.joiningDate) },
       { key: 'status', header: 'Status', sortable: true, render: (e) => <EmployeeStatusBadge status={e.status} /> },
       {
         key: 'actions',
@@ -87,6 +86,27 @@ export default function EmployeeList() {
       },
     ],
     [navigate, requestDelete, requestToggleStatus],
+  )
+
+  const renderMobileItem = (e) => (
+    <div className="flex items-start gap-3">
+      <div className="min-w-0 flex-1">
+        <EmployeeIdentity employee={e} size="md" subtitle={`${e.designation} · ${e.department}`} />
+        <p className="mt-1 pl-12 text-xs text-fg-subtle">{e.id}</p>
+      </div>
+      <div className="flex shrink-0 flex-col items-end gap-2">
+        <EmployeeStatusBadge status={e.status} />
+        <div className="flex gap-0.5">
+          <IconAction icon={Pencil} label={`Edit ${fullName(e)}`} onClick={() => navigate(`/employees/${e.id}/edit`)} />
+          <IconAction
+            icon={e.status === 'Inactive' ? UserCheck : UserX}
+            label={`${e.status === 'Inactive' ? 'Activate' : 'Deactivate'} ${fullName(e)}`}
+            onClick={() => requestToggleStatus(e)}
+          />
+          <IconAction icon={Trash2} label={`Delete ${fullName(e)}`} danger onClick={() => requestDelete(e)} />
+        </div>
+      </div>
+    </div>
   )
 
   return (
@@ -132,7 +152,7 @@ export default function EmployeeList() {
             Clear filters
           </Button>
         )}
-        <p className="text-sm text-fg-muted md:ml-auto" aria-live="polite">
+        <p className="text-sm whitespace-nowrap text-fg-muted md:ml-auto" aria-live="polite">
           {filtered.length} {filtered.length === 1 ? 'result' : 'results'}
         </p>
       </div>
@@ -145,6 +165,7 @@ export default function EmployeeList() {
         initialSort={{ key: 'id', dir: 'asc' }}
         emptyTitle="No employees match your filters"
         emptyDescription="Try a different name or ID, or clear the filters."
+        renderMobileItem={renderMobileItem}
       />
 
       {dialog}

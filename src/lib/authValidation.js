@@ -19,11 +19,37 @@ export function validateRegistration(v) {
   else if (!EMAIL_RE.test(v.email.trim())) errors.email = 'Enter a valid email address.'
   if (!v.organization?.trim()) errors.organization = 'Organization name is required.'
   if (!v.role) errors.role = 'Select your role.'
-  if (!v.password) errors.password = 'Password is required.'
-  else if (v.password.length < 8) errors.password = 'Use at least 8 characters.'
-  else if (!/[A-Za-z]/.test(v.password) || !/\d/.test(v.password)) errors.password = 'Include at least one letter and one number.'
+  const pwError = passwordError(v.password)
+  if (pwError) errors.password = pwError
   if (!v.confirmPassword) errors.confirmPassword = 'Confirm your password.'
   else if (v.password !== v.confirmPassword) errors.confirmPassword = 'Passwords do not match.'
+  return errors
+}
+
+function passwordError(password) {
+  if (!password) return 'Password is required.'
+  if (password.length < 8) return 'Use at least 8 characters.'
+  if (!/[A-Za-z]/.test(password) || !/\d/.test(password)) return 'Include at least one letter and one number.'
+  return null
+}
+
+export function validateProfile(v) {
+  const errors = {}
+  if (!v.name?.trim()) errors.name = 'Full name is required.'
+  else if (v.name.trim().length < 2) errors.name = 'Enter your full name.'
+  if (!v.organization?.trim()) errors.organization = 'Organization name is required.'
+  if (!v.role) errors.role = 'Select your role.'
+  return errors
+}
+
+export function validatePasswordChange(v) {
+  const errors = {}
+  if (!v.currentPassword) errors.currentPassword = 'Enter your current password.'
+  const newError = passwordError(v.newPassword)
+  if (newError) errors.newPassword = newError === 'Password is required.' ? 'Enter a new password.' : newError
+  else if (v.newPassword === v.currentPassword) errors.newPassword = 'Choose a password different from your current one.'
+  if (!v.confirmPassword) errors.confirmPassword = 'Confirm your new password.'
+  else if (v.newPassword !== v.confirmPassword) errors.confirmPassword = 'Passwords do not match.'
   return errors
 }
 

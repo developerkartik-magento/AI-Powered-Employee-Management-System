@@ -1,62 +1,13 @@
-import { useLocation, useNavigate } from 'react-router-dom'
-import { Bell, ChevronDown, HelpCircle, LogOut, Menu, Search, Settings, User } from 'lucide-react'
+import { useNavigate } from 'react-router-dom'
+import { ChevronDown, LogOut, Menu, Search, Settings, User } from 'lucide-react'
 import { cn } from '@/lib/cn'
-import { getPageTitle } from '@/config/navigation'
-import { notifications } from '@/data/mockUser'
 import { useAuth } from '@/context/AuthContext'
 import { useToast } from '@/components/ui/Toast'
 import ThemeToggle from './ThemeToggle'
+import NotificationsMenu from './NotificationsMenu'
+import Breadcrumbs from './Breadcrumbs'
 import Avatar from '@/components/ui/Avatar'
 import Dropdown, { DropdownItem, DropdownLabel, DropdownSeparator } from '@/components/ui/Dropdown'
-
-function NotificationsMenu() {
-  const unread = notifications.filter((n) => n.unread).length
-  return (
-    <Dropdown
-      width="w-80"
-      trigger={({ open, toggle }) => (
-        <button
-          type="button"
-          onClick={toggle}
-          aria-expanded={open}
-          aria-haspopup="menu"
-          aria-label={`Notifications${unread ? `, ${unread} unread` : ''}`}
-          className={cn(
-            'relative rounded-lg p-2 text-fg-muted transition-colors hover:bg-slate-100 hover:text-fg',
-            open && 'bg-slate-100 text-fg',
-          )}
-        >
-          <Bell className="size-5" />
-          {unread > 0 && <span className="absolute top-1.5 right-1.5 size-2 rounded-full bg-red-500 ring-2 ring-surface" />}
-        </button>
-      )}
-    >
-      <DropdownLabel className="flex items-center justify-between border-b border-border pb-2">
-        <span className="text-sm font-semibold text-fg">Notifications</span>
-        {unread > 0 && <span className="text-xs text-fg-muted">{unread} unread</span>}
-      </DropdownLabel>
-      <ul className="max-h-80 overflow-y-auto">
-        {notifications.map((n) => (
-          <li key={n.id}>
-            <button type="button" role="menuitem" className="flex w-full gap-3 px-3 py-2.5 text-left hover:bg-slate-50">
-              <span
-                className={cn('mt-1.5 size-2 shrink-0 rounded-full', n.unread ? 'bg-primary-500' : 'bg-transparent')}
-                aria-hidden="true"
-              />
-              <span className="min-w-0">
-                <span className="block text-sm font-medium text-fg">{n.title}</span>
-                <span className="block text-xs text-fg-muted">{n.body}</span>
-                <span className="mt-0.5 block text-[11px] text-fg-subtle">{n.time}</span>
-              </span>
-            </button>
-          </li>
-        ))}
-      </ul>
-      <DropdownSeparator />
-      <DropdownItem className="justify-center font-medium text-accent">View all notifications</DropdownItem>
-    </Dropdown>
-  )
-}
 
 function ProfileMenu() {
   const { user, logout } = useAuth()
@@ -96,8 +47,7 @@ function ProfileMenu() {
       </DropdownLabel>
       <DropdownSeparator />
       <DropdownItem icon={User} onClick={() => navigate('/settings')}>My profile</DropdownItem>
-      <DropdownItem icon={Settings} onClick={() => navigate('/settings')}>Account settings</DropdownItem>
-      <DropdownItem icon={HelpCircle}>Help & support</DropdownItem>
+      <DropdownItem icon={Settings} onClick={() => navigate('/settings')}>Settings</DropdownItem>
       <DropdownSeparator />
       <DropdownItem icon={LogOut} danger onClick={handleSignOut}>
         Sign out
@@ -107,9 +57,7 @@ function ProfileMenu() {
 }
 
 export default function Header({ onMenuClick }) {
-  const { pathname } = useLocation()
   const navigate = useNavigate()
-  const title = getPageTitle(pathname)
 
   // Global search opens the employee directory filtered by the query.
   const handleSearch = (event) => {
@@ -130,7 +78,7 @@ export default function Header({ onMenuClick }) {
         <Menu className="size-5" />
       </button>
 
-      <h2 className="truncate text-base font-semibold text-fg">{title}</h2>
+      <Breadcrumbs />
 
       <div className="ml-auto flex items-center gap-1 sm:gap-2">
         <form role="search" className="relative hidden md:block" onSubmit={handleSearch}>

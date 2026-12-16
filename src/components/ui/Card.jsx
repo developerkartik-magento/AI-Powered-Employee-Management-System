@@ -1,10 +1,10 @@
 import { cn } from '@/lib/cn'
 
-export function Card({ className, children, ...props }) {
+export function Card({ as: Tag = 'div', className, children, ...props }) {
   return (
-    <div className={cn('rounded-card border border-border bg-surface shadow-card', className)} {...props}>
+    <Tag className={cn('rounded-card border border-border bg-surface shadow-card', className)} {...props}>
       {children}
-    </div>
+    </Tag>
   )
 }
 
