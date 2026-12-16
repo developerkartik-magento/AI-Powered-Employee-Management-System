@@ -1,0 +1,153 @@
+import { useMemo } from 'react'
+import { useNavigate, useSearchParams } from 'react-router-dom'
+import { Eye, Pencil, Plus, Search, Trash2, UserCheck, UserX, X } from 'lucide-react'
+import { Button, DataTable, Input, PageHeader, Select } from '@/components/ui'
+import EmployeeIdentity from '@/components/employees/EmployeeIdentity'
+import EmployeeStatusBadge from '@/components/employees/EmployeeStatusBadge'
+import { useEmployees } from '@/context/EmployeeContext'
+import { useEmployeeActions } from '@/hooks/useEmployeeActions'
+import { EMPLOYEE_STATUSES, PAGE_SIZE } from '@/config/employee'
+import { cn } from '@/lib/cn'
+import { formatDate, fullName } from '@/lib/format'
+
+function IconAction({ icon: Icon, label, onClick, danger }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      title={label}
+      aria-label={label}
+      className={cn(
+        'rounded-md p-1.5 transition-colors',
+        danger ? 'text-fg-subtle hover:bg-red-50 hover:text-red-600' : 'text-fg-subtle hover:bg-slate-100 hover:text-fg',
+      )}
+    >
+      <Icon className="size-4" />
+    </button>
+  )
+}
+
+export default function EmployeeList() {
+  const navigate = useNavigate()
+  const { employees, departments } = useEmployees()
+  const departmentNames = useMemo(() => departments.map((d) => d.name), [departments])
+  const { requestDelete, requestToggleStatus, dialog } = useEmployeeActions()
+
+  // Filters live in the URL so they survive navigation and can be linked (header search uses ?q=).
+  const [params, setParams] = useSearchParams()
+  const query = params.get('q') ?? ''
+  const department = params.get('department') ?? ''
+  const status = params.get('status') ?? ''
+
+  const setParam = (key, value) => {
+    const next = new URLSearchParams(params)
+    if (value) next.set(key, value)
+    else next.delete(key)
+    setParams(next, { replace: true })
+  }
+
+  const filtered = useMemo(() => {
+    const q = query.trim().toLowerCase()
+    return employees.filter((e) => {
+      if (department && e.department !== department) return false
+      if (status && e.status !== status) return false
+      if (!q) return true
+      return fullName(e).toLowerCase().includes(q) || e.id.toLowerCase().includes(q)
+    })
+  }, [employees, query, department, status])
+
+  const hasFilters = query || department || status
+
+  const columns = useMemo(
+    () => [
+      { key: 'id', header: 'Employee ID', sortable: true, render: (e) => <span className="font-medium text-fg-muted">{e.id}</span> },
+      { key: 'name', header: 'Employee name', sortable: true, sortValue: fullName, render: (e) => <EmployeeIdentity employee={e} /> },
+      { key: 'email', header: 'Email', sortable: true, render: (e) => <span className="text-fg-muted">{e.email}</span> },
+      { key: 'designation', header: 'Designation', sortable: true },
+      { key: 'department', header: 'Department', sortable: true },
+      { key: 'location', header: 'Location', sortable: true },
+      { key: 'joiningDate', header: 'Joining date', sortable: true, render: (e) => formatDate(e.joiningDate) },
+      { key: 'status', header: 'Status', sortable: true, render: (e) => <EmployeeStatusBadge status={e.status} /> },
+      {
+        key: 'actions',
+        header: 'Actions',
+        align: 'right',
+        render: (e) => (
+          <div className="flex justify-end gap-0.5">
+            <IconAction icon={Eye} label={`View ${fullName(e)}`} onClick={() => navigate(`/employees/${e.id}`)} />
+            <IconAction icon={Pencil} label={`Edit ${fullName(e)}`} onClick={() => navigate(`/employees/${e.id}/edit`)} />
+            <IconAction
+              icon={e.status === 'Inactive' ? UserCheck : UserX}
+              label={`${e.status === 'Inactive' ? 'Activate' : 'Deactivate'} ${fullName(e)}`}
+              onClick={() => requestToggleStatus(e)}
+            />
+            <IconAction icon={Trash2} label={`Delete ${fullName(e)}`} danger onClick={() => requestDelete(e)} />
+          </div>
+        ),
+      },
+    ],
+    [navigate, requestDelete, requestToggleStatus],
+  )
+
+  return (
+    <>
+      <PageHeader
+        title="Employees"
+        description={`${employees.length} people across ${departments.length} departments.`}
+        actions={
+          <Button leftIcon={Plus} onClick={() => navigate('/employees/new')}>
+            Add employee
+          </Button>
+        }
+      />
+
+      <div className="mb-4 flex flex-col gap-3 md:flex-row md:items-center">
+        <Input
+          leftIcon={Search}
+          type="search"
+          placeholder="Search by name or employee ID…"
+          aria-label="Search employees"
+          value={query}
+          onChange={(e) => setParam('q', e.target.value)}
+          wrapperClassName="md:w-80"
+        />
+        <Select
+          aria-label="Filter by department"
+          placeholder="All departments"
+          options={departmentNames}
+          value={department}
+          onChange={(e) => setParam('department', e.target.value)}
+          wrapperClassName="md:w-52"
+        />
+        <Select
+          aria-label="Filter by status"
+          placeholder="All statuses"
+          options={EMPLOYEE_STATUSES}
+          value={status}
+          onChange={(e) => setParam('status', e.target.value)}
+          wrapperClassName="md:w-44"
+        />
+        {hasFilters && (
+          <Button variant="ghost" leftIcon={X} onClick={() => setParams({}, { replace: true })}>
+            Clear filters
+          </Button>
+        )}
+        <p className="text-sm text-fg-muted md:ml-auto" aria-live="polite">
+          {filtered.length} {filtered.length === 1 ? 'result' : 'results'}
+        </p>
+      </div>
+
+      <DataTable
+        columns={columns}
+        rows={filtered}
+        pageSize={PAGE_SIZE}
+        pageResetKey={`${query}|${department}|${status}`}
+        initialSort={{ key: 'id', dir: 'asc' }}
+        emptyTitle="No employees match your filters"
+        emptyDescription="Try a different name or ID, or clear the filters."
+      />
+
+      {dialog}
+    </>
+  )
+}
