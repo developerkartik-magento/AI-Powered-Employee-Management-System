@@ -5,6 +5,23 @@ import EmptyState from './EmptyState'
 import { Skeleton } from './Loading'
 import Pagination from './Pagination'
 
+function SelectBox({ label, checked, indeterminate = false, disabled, onChange }) {
+  return (
+    <input
+      type="checkbox"
+      ref={(el) => {
+        if (el) el.indeterminate = indeterminate
+      }}
+      checked={checked}
+      disabled={disabled}
+      onChange={(e) => onChange(e.target.checked)}
+      onClick={(e) => e.stopPropagation()}
+      aria-label={label}
+      className="block size-4 shrink-0 cursor-pointer rounded border-border-strong accent-primary-600"
+    />
+  )
+}
+
 /**
  * Generic data table.
  * columns: [{ key, header, render?: (row) => node, sortable?: bool, sortValue?: (row) => value,
@@ -14,6 +31,8 @@ import Pagination from './Pagination'
  * pageResetKey: change it (e.g. when filters change) to jump back to page 1.
  * renderMobileItem: optional (row) => node. Below the xl breakpoint (phones, tablets, small laptops) rows render
  *   as a card list (with a sort picker) instead of a wide, sideways-scrolling table.
+ * selectedIds / onSelectionChange: pass both (a Set and its setter) to add row checkboxes; the header
+ *   checkbox covers the current page. `getRowLabel(row)` names each checkbox for screen readers.
  */
 export default function DataTable({
   columns,
@@ -27,6 +46,9 @@ export default function DataTable({
   pageResetKey,
   initialSort = { key: null, dir: 'asc' },
   renderMobileItem,
+  selectedIds,
+  onSelectionChange,
+  getRowLabel = (row) => row[rowKey],
   className,
 }) {
   const [sort, setSort] = useState(initialSort)
@@ -59,6 +81,32 @@ export default function DataTable({
   const currentPage = Math.min(page, pageCount) // stay valid when rows shrink (e.g. after delete)
   const visible = pageSize ? sorted.slice((currentPage - 1) * pageSize, currentPage * pageSize) : sorted
 
+  const selectable = !!(selectedIds && onSelectionChange)
+  const visibleIds = visible.map((row) => row[rowKey])
+  const selectedOnPage = selectable ? visibleIds.filter((id) => selectedIds.has(id)).length : 0
+  const setSelected = (ids, checked) => {
+    const next = new Set(selectedIds)
+    ids.forEach((id) => (checked ? next.add(id) : next.delete(id)))
+    onSelectionChange(next)
+  }
+  const pageCheckbox = selectable && (
+    <SelectBox
+      label="Select all rows on this page"
+      checked={visibleIds.length > 0 && selectedOnPage === visibleIds.length}
+      indeterminate={selectedOnPage > 0 && selectedOnPage < visibleIds.length}
+      disabled={!visibleIds.length}
+      onChange={(checked) => setSelected(visibleIds, checked)}
+    />
+  )
+  const rowCheckbox = (row) =>
+    selectable && (
+      <SelectBox
+        label={`Select ${getRowLabel(row)}`}
+        checked={selectedIds.has(row[rowKey])}
+        onChange={(checked) => setSelected([row[rowKey]], checked)}
+      />
+    )
+
   const toggleSort = (key) =>
     setSort((s) => (s.key === key ? { key, dir: s.dir === 'asc' ? 'desc' : 'asc' } : { key, dir: 'asc' }))
 
@@ -72,6 +120,7 @@ export default function DataTable({
         <div className="xl:hidden">
           {sortableColumns.length > 0 && rows.length > 1 && (
             <div className="flex items-center gap-2 border-b border-border bg-slate-50/80 px-4 py-2.5">
+              {selectable && <span className="mr-1">{pageCheckbox}</span>}
               <label htmlFor="mobile-sort" className="text-xs font-medium text-fg-muted">
                 Sort by
               </label>
@@ -108,8 +157,9 @@ export default function DataTable({
                   </li>
                 ))
               : visible.map((row) => (
-                  <li key={row[rowKey]} className="px-4 py-3.5">
-                    {renderMobileItem(row)}
+                  <li key={row[rowKey]} className={cn('flex items-start gap-3 px-4 py-3.5', selectable && selectedIds.has(row[rowKey]) && 'bg-primary-50')}>
+                    {selectable && <span className="pt-2.5">{rowCheckbox(row)}</span>}
+                    <div className="min-w-0 flex-1">{renderMobileItem(row)}</div>
                   </li>
                 ))}
           </ul>
@@ -119,6 +169,7 @@ export default function DataTable({
         <table className="w-full min-w-[640px] border-collapse text-sm">
           <thead className="bg-slate-50/80">
             <tr className="border-b border-border">
+              {selectable && <th scope="col" className="w-10 py-3 pl-4">{pageCheckbox}</th>}
               {columns.map((col) => {
                 const active = sort.key === col.key
                 const SortIcon = !active ? ArrowUpDown : sort.dir === 'asc' ? ArrowUp : ArrowDown
@@ -154,6 +205,7 @@ export default function DataTable({
             {loading
               ? Array.from({ length: 5 }).map((_, i) => (
                   <tr key={`sk-${i}`}>
+                    {selectable && <td />}
                     {columns.map((col) => (
                       <td key={col.key} className="px-3 py-3.5 2xl:px-4">
                         <Skeleton className="h-4 w-3/4" />
@@ -165,8 +217,9 @@ export default function DataTable({
                   <tr
                     key={row[rowKey]}
                     onClick={onRowClick ? () => onRowClick(row) : undefined}
-                    className={cn('transition-colors hover:bg-slate-50/70', onRowClick && 'cursor-pointer')}
+                    className={cn('transition-colors hover:bg-slate-50/70', onRowClick && 'cursor-pointer', selectable && selectedIds.has(row[rowKey]) && 'bg-primary-50 hover:bg-primary-50')}
                   >
+                    {selectable && <td className="w-10 py-3 pl-4">{rowCheckbox(row)}</td>}
                     {columns.map((col) => (
                       <td
                         key={col.key}

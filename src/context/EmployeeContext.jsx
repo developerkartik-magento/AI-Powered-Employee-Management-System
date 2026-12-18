@@ -53,6 +53,7 @@ export function EmployeeProvider({ children }) {
       createEmployee: withRefresh(employeeService.createEmployee),
       updateEmployee: withRefresh(employeeService.updateEmployee),
       setEmployeeStatus: withRefresh(employeeService.setEmployeeStatus),
+      bulkUpdateEmployees: withRefresh(employeeService.bulkUpdateEmployees),
       deleteEmployee: withRefresh((id) => {
         const removed = employeeService.deleteEmployee(id)
         departmentService.clearDepartmentHead(id)

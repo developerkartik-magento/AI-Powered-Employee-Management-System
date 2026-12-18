@@ -1,4 +1,4 @@
-import { useNavigate } from 'react-router-dom'
+import { useLocation, useNavigate } from 'react-router-dom'
 import { ChevronDown, LogOut, Menu, Search, Settings, User } from 'lucide-react'
 import { cn } from '@/lib/cn'
 import { useAuth } from '@/context/AuthContext'
@@ -57,6 +57,7 @@ function ProfileMenu() {
 }
 
 export default function Header({ onMenuClick }) {
+  const isDashboard = useLocation().pathname === '/'
   const navigate = useNavigate()
 
   // Global search opens the employee directory filtered by the query.
@@ -78,17 +79,20 @@ export default function Header({ onMenuClick }) {
         <Menu className="size-5" />
       </button>
 
-      <Breadcrumbs />
+      {/* The dashboard has its own welcome banner, so search leads there instead of the breadcrumb. */}
+      <div className={cn('min-w-0', isDashboard && 'md:hidden')}>
+        <Breadcrumbs />
+      </div>
 
-      <div className="ml-auto flex items-center gap-1 sm:gap-2">
-        <form role="search" className="relative hidden md:block" onSubmit={handleSearch}>
+      <div className={cn('flex items-center gap-1 sm:gap-2', isDashboard ? 'ml-auto md:ml-0 md:flex-1' : 'ml-auto')}>
+        <form role="search" className={cn('relative hidden md:block', isDashboard && 'mr-auto')} onSubmit={handleSearch}>
           <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-fg-subtle" aria-hidden="true" />
           <input
             type="search"
             name="q"
             placeholder="Search employees by name or ID…"
             aria-label="Search"
-            className="h-9 w-64 rounded-lg border border-border bg-app pr-3 pl-9 text-sm placeholder:text-fg-subtle focus:border-primary-500 focus:bg-surface focus:ring-3 focus:ring-primary-100 focus:outline-none lg:w-80"
+            className="h-10 w-64 rounded-xl border border-border bg-app pr-3 pl-9 text-sm placeholder:text-fg-subtle focus:border-primary-500 focus:bg-surface focus:ring-3 focus:ring-primary-100 focus:outline-none lg:w-80"
           />
         </form>
         <button

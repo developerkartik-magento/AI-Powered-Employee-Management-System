@@ -6,7 +6,7 @@
  */
 import { seedEmployees } from '@/data/employees'
 import { fullName } from '@/lib/format'
-import { logActivity, resetActivities, setActivities } from './activityService'
+import { logActivities, logActivity, resetActivities, setActivities } from './activityService'
 import { readJSON, removeKey, writeJSON } from './storage'
 
 const EMPLOYEES_KEY = 'peoplehub.employees.v1'
@@ -76,7 +76,35 @@ function normalise(data) {
   }
 }
 
-const log = (type, employee, message) => logActivity({ type, message, employeeId: employee.id })
+const log = (type, employee, message, changes) => logActivity({ type, message, employeeId: employee.id, changes })
+
+const STATUS_VERB = { Active: 'activated', Inactive: 'deactivated' }
+
+const TRACKED_FIELDS = [
+  ['firstName', 'First name'],
+  ['lastName', 'Last name'],
+  ['email', 'Email'],
+  ['phone', 'Phone'],
+  ['designation', 'Designation'],
+  ['department', 'Department'],
+  ['location', 'Location'],
+  ['joiningDate', 'Joining date'],
+  ['managerId', 'Reporting manager'],
+  ['status', 'Status'],
+  ['experienceYears', 'Experience (years)'],
+  ['skills', 'Skills'],
+]
+
+/** What differs between two versions of an employee, as display text for the timeline. */
+function describeChanges(before, after, employees) {
+  const toText = (key, value) => {
+    if (key === 'managerId') return fullName(employees.find((e) => e.id === value)) || (value ?? '')
+    return Array.isArray(value) ? value.join(', ') : String(value ?? '')
+  }
+  return TRACKED_FIELDS.map(([key, label]) => ({ label, from: toText(key, before[key]), to: toText(key, after[key]) })).filter(
+    (c) => c.from !== c.to,
+  )
+}
 
 export function getEmployees() {
   return ensureSeeded()
@@ -114,22 +142,43 @@ export function updateEmployee(id, data) {
   const next = [...employees]
   next[index] = updated
   writeJSON(EMPLOYEES_KEY, next)
-  log('updated', updated, `${fullName(updated)}'s profile was updated`)
+  const changes = describeChanges(employees[index], updated, employees)
+  if (changes.length) log('updated', updated, `${fullName(updated)}'s profile was updated`, changes)
   return updated
 }
 
 export function setEmployeeStatus(id, status) {
+  if (!getEmployeeById(id)) throw new Error('Employee not found.')
+  bulkUpdateEmployees([id], { status })
+  return getEmployeeById(id)
+}
+
+/**
+ * Set `department` or `status` on many employees in one write.
+ * People who already have the value are left alone. Returns how many changed.
+ */
+export function bulkUpdateEmployees(ids, { department, status }) {
   const employees = getEmployees()
-  const employee = employees.find((e) => e.id === id)
-  if (!employee) throw new Error('Employee not found.')
-  const updated = { ...employee, status }
-  writeJSON(
-    EMPLOYEES_KEY,
-    employees.map((e) => (e.id === id ? updated : e)),
-  )
-  const verb = status === 'Inactive' ? 'deactivated' : status === 'Active' ? 'activated' : 'updated'
-  log(verb, updated, `${fullName(updated)} was marked ${status}`)
-  return updated
+  const wanted = new Set(ids)
+  const entries = []
+  const next = employees.map((e) => {
+    if (!wanted.has(e.id)) return e
+    const updated = { ...e, department: department ?? e.department, status: status ?? e.status }
+    const changes = describeChanges(e, updated, employees)
+    if (!changes.length) return e
+    entries.push({
+      type: (updated.status !== e.status && STATUS_VERB[updated.status]) || 'updated',
+      message: updated.status !== e.status ? `${fullName(e)} was marked ${updated.status}` : `${fullName(e)} moved to ${updated.department}`,
+      employeeId: e.id,
+      changes,
+    })
+    return updated
+  })
+  if (entries.length) {
+    writeJSON(EMPLOYEES_KEY, next)
+    logActivities(entries)
+  }
+  return entries.length
 }
 
 /** Removes an employee and clears them as manager from their direct reports. */

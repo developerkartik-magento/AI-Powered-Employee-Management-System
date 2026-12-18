@@ -12,14 +12,6 @@ export function getEmployeeStats(employees, departments) {
   }
 }
 
-/** Employees per status, in a fixed order. */
-export function getStatusBreakdown(employees, statuses) {
-  return statuses.map((status) => ({
-    status,
-    count: employees.filter((e) => e.status === status).length,
-  }))
-}
-
 /** Employees per department (every department listed, even if empty). */
 export function getDepartmentBreakdown(employees, departments) {
   return departments.map((d) => {

@@ -1,66 +1,78 @@
 import { useMemo } from 'react'
-import { useNavigate } from 'react-router-dom'
-import { Building2, Plus, UserCheck, Users, UserX } from 'lucide-react'
-import { Button, PageHeader } from '@/components/ui'
-import StatCard from '@/components/dashboard/StatCard'
+import { Building2, CalendarDays, UserCheck, Users } from 'lucide-react'
+import WelcomeBanner from '@/components/dashboard/WelcomeBanner'
+import MetricCard from '@/components/dashboard/MetricCard'
+import { MiniBars, MiniLine, MiniRing } from '@/components/dashboard/MiniCharts'
 import EmployeeGrowthChart from '@/components/dashboard/EmployeeGrowthChart'
-import DepartmentChart from '@/components/dashboard/DepartmentChart'
-import StatusOverview from '@/components/dashboard/StatusOverview'
-import RecentEmployees from '@/components/dashboard/RecentEmployees'
+import DepartmentDistribution from '@/components/dashboard/DepartmentDistribution'
+import QuickActions from '@/components/dashboard/QuickActions'
 import RecentActivity from '@/components/dashboard/RecentActivity'
 import { useEmployees } from '@/context/EmployeeContext'
 import { useAuth } from '@/context/AuthContext'
-import { EMPLOYEE_STATUSES } from '@/config/employee'
-import { getDepartmentBreakdown, getEmployeeStats, getGrowthSeries, getStatusBreakdown } from '@/lib/employeeStats'
+import { getDepartmentBreakdown, getEmployeeStats, getGrowthSeries } from '@/lib/employeeStats'
 
 export default function Dashboard() {
-  const navigate = useNavigate()
   const { employees, departments, activities } = useEmployees()
   const { user } = useAuth()
-  const firstName = user?.name.split(' ')[0]
 
   // Every figure on this page is derived from the same `employees` array.
   const stats = useMemo(() => getEmployeeStats(employees, departments), [employees, departments])
   const growth = useMemo(() => getGrowthSeries(employees), [employees])
   const byDepartment = useMemo(() => getDepartmentBreakdown(employees, departments), [employees, departments])
-  const byStatus = useMemo(() => getStatusBreakdown(employees, EMPLOYEE_STATUSES), [employees])
-  const recent = useMemo(
-    () => [...employees].sort((a, b) => b.joiningDate.localeCompare(a.joiningDate)).slice(0, 5),
-    [employees],
-  )
 
-  const pct = (n) => (stats.total ? `${Math.round((n / stats.total) * 100)}% of workforce` : '—')
+  const pct = (n) => (stats.total ? Math.round((n / stats.total) * 100) : 0)
+  const hiresThisMonth = growth.at(-1)?.hires ?? 0
+  const largest = byDepartment.reduce((top, d) => (d.total > (top?.total ?? 0) ? d : top), null)
 
   return (
-    <>
-      <PageHeader
-        title="Dashboard"
-        description={firstName ? `Welcome back, ${firstName}. Here's your workforce at a glance.` : 'Overview of your workforce at a glance.'}
-        actions={<Button leftIcon={Plus} onClick={() => navigate('/employees/new')}>Add employee</Button>}
-      />
+    <div className="space-y-5">
+      <WelcomeBanner name={user?.name.split(' ')[0]} />
 
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <StatCard label="Total employees" value={stats.total} icon={Users} tone="primary" footnote={`Including ${stats.onLeave} on leave`} />
-        <StatCard label="Active employees" value={stats.active} icon={UserCheck} tone="success" footnote={pct(stats.active)} />
-        <StatCard label="Inactive employees" value={stats.inactive} icon={UserX} tone="neutral" footnote={pct(stats.inactive)} />
-        <StatCard label="Departments" value={stats.departments} icon={Building2} tone="info" footnote="Across all locations" />
+      <div className="grid gap-5 sm:grid-cols-2 2xl:grid-cols-4">
+        <MetricCard
+          label="Total Employees"
+          value={stats.total}
+          note={`+${hiresThisMonth} this month`}
+          icon={Users}
+          tone="blue"
+          to="/employees"
+          visual={<MiniLine values={growth.map((g) => g.headcount)} color="var(--chart-cat-1)" />}
+        />
+        <MetricCard
+          label="Departments"
+          value={stats.departments}
+          note={largest ? `Largest: ${largest.department}` : 'No members yet'}
+          icon={Building2}
+          tone="indigo"
+          to="/departments"
+          visual={<MiniBars values={byDepartment.map((d) => d.total)} color="var(--chart-cat-3)" />}
+        />
+        <MetricCard
+          label="On Leave"
+          value={stats.onLeave}
+          note={`${pct(stats.onLeave)}% of workforce`}
+          icon={CalendarDays}
+          tone="green"
+          to="/employees?status=On+Leave"
+          visual={<MiniRing percent={pct(stats.onLeave)} color="var(--chart-cat-2)" />}
+        />
+        <MetricCard
+          label="Active Rate"
+          value={`${pct(stats.active)}%`}
+          note={`${stats.active} of ${stats.total} active`}
+          icon={UserCheck}
+          tone="amber"
+          to="/employees?status=Active"
+          visual={<MiniRing percent={pct(stats.active)} color="var(--chart-cat-4)" />}
+        />
       </div>
 
-      <div className="mt-6 grid gap-6 lg:grid-cols-3">
-        <div className="lg:col-span-2">
-          <EmployeeGrowthChart data={growth} />
-        </div>
-        <StatusOverview data={byStatus} total={stats.total} />
+      <div className="grid gap-5 lg:grid-cols-2 2xl:grid-cols-[1.35fr_1.25fr_0.85fr_1.1fr]">
+        <EmployeeGrowthChart data={growth} />
+        <DepartmentDistribution data={byDepartment} />
+        <QuickActions />
+        <RecentActivity activities={activities.slice(0, 50)} />
       </div>
-
-      <div className="mt-6 grid gap-6 lg:grid-cols-2">
-        <DepartmentChart data={byDepartment} />
-        <RecentEmployees employees={recent} />
-      </div>
-
-      <div className="mt-6">
-        <RecentActivity activities={activities.slice(0, 6)} />
-      </div>
-    </>
+    </div>
   )
 }

@@ -8,13 +8,6 @@ export const STATUS_BADGE_VARIANT = {
   Inactive: 'neutral',
 }
 
-// Chart colors (match the Badge colors above). CSS variables, so they adapt to dark mode.
-export const STATUS_CHART_COLOR = {
-  Active: 'var(--chart-status-active)',
-  'On Leave': 'var(--chart-status-leave)',
-  Inactive: 'var(--chart-status-inactive)',
-}
-
 export const LOCATIONS = ['Bengaluru', 'Mumbai', 'Hyderabad', 'New York', 'London', 'Singapore', 'Remote']
 
 export const PAGE_SIZE = 10

@@ -19,6 +19,7 @@ import {
 import { Avatar, Badge, Button, Card, CardContent, CardHeader, EmptyState } from '@/components/ui'
 import EmployeeIdentity from '@/components/employees/EmployeeIdentity'
 import EmployeeStatusBadge from '@/components/employees/EmployeeStatusBadge'
+import EmployeeTimeline from '@/components/employees/EmployeeTimeline'
 import ReportingLine from '@/components/employees/ReportingLine'
 import { useEmployees } from '@/context/EmployeeContext'
 import { useEmployeeActions } from '@/hooks/useEmployeeActions'
@@ -156,6 +157,8 @@ export default function EmployeeDetails() {
               />
             </CardContent>
           </Card>
+
+          <EmployeeTimeline key={employee.id} employee={employee} />
         </div>
 
         <div className="space-y-6">

@@ -1,35 +1,47 @@
-import { Building2, LogIn, Pencil, Trash2, UserCheck, UserPlus, UserX } from 'lucide-react'
+import { useState } from 'react'
+import { ArrowRight } from 'lucide-react'
+import { getActivityStyle } from '@/components/activity/activityStyle'
 import { Card, CardHeader, EmptyState } from '@/components/ui'
 import { cn } from '@/lib/cn'
 import { formatRelativeTime } from '@/lib/format'
 
-const activityStyle = {
-  joined: { icon: LogIn, tone: 'bg-primary-50 text-accent' },
-  created: { icon: UserPlus, tone: 'bg-emerald-50 text-emerald-600' },
-  updated: { icon: Pencil, tone: 'bg-sky-50 text-sky-600' },
-  activated: { icon: UserCheck, tone: 'bg-emerald-50 text-emerald-600' },
-  deactivated: { icon: UserX, tone: 'bg-amber-50 text-amber-700' },
-  deleted: { icon: Trash2, tone: 'bg-red-50 text-red-600' },
-  department: { icon: Building2, tone: 'bg-violet-50 text-violet-600' },
-}
+const PREVIEW_COUNT = 3
 
 export default function RecentActivity({ activities }) {
+  const [expanded, setExpanded] = useState(false)
+  const shown = expanded ? activities : activities.slice(0, PREVIEW_COUNT)
+
   return (
-    <Card>
-      <CardHeader title="Recent activity" description="Changes across the directory" />
+    <Card className="flex h-full flex-col">
+      <CardHeader
+        title="Recent Activities"
+        className="border-b-0 pb-0"
+        action={
+          activities.length > PREVIEW_COUNT && (
+            <button
+              type="button"
+              onClick={() => setExpanded(!expanded)}
+              aria-expanded={expanded}
+              className="inline-flex items-center gap-1 text-sm font-medium text-accent hover:text-primary-700"
+            >
+              {expanded ? 'Show less' : 'View all'}
+              {!expanded && <ArrowRight className="size-4" aria-hidden="true" />}
+            </button>
+          )
+        }
+      />
       {activities.length === 0 ? (
         <EmptyState title="No activity yet" />
       ) : (
-        <ol className="space-y-0 px-5 py-4">
-          {activities.map((a, i) => {
-            const { icon: Icon, tone } = activityStyle[a.type] ?? activityStyle.updated
+        <ol className={cn('space-y-4 p-5 pt-4', expanded && 'max-h-80 overflow-y-auto')} aria-label="Recent activities">
+          {shown.map((a) => {
+            const { icon: Icon, tone } = getActivityStyle(a.type)
             return (
-              <li key={a.id} className="relative flex gap-3 pb-5 last:pb-0">
-                {i < activities.length - 1 && <span className="absolute top-8 bottom-0 left-4 w-px bg-border" aria-hidden="true" />}
-                <span className={cn('relative flex size-8 shrink-0 items-center justify-center rounded-full', tone)}>
-                  <Icon className="size-4" aria-hidden="true" />
+              <li key={a.id} className="flex gap-3">
+                <span className={cn('flex size-9 shrink-0 items-center justify-center rounded-full', tone)}>
+                  <Icon className="size-4.5" aria-hidden="true" />
                 </span>
-                <div className="min-w-0 pt-1">
+                <div className="min-w-0">
                   <p className="text-sm text-fg">{a.message}</p>
                   <p className="mt-0.5 text-xs text-fg-muted">{formatRelativeTime(a.timestamp)}</p>
                 </div>

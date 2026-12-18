@@ -49,7 +49,11 @@ export default function NotificationsMenu() {
           )}
         >
           <Bell className="size-5" />
-          {unread > 0 && <span className="absolute top-1.5 right-1.5 size-2 rounded-full bg-red-500 ring-2 ring-surface" />}
+          {unread > 0 && (
+            <span className="absolute top-0 right-0 flex h-4 min-w-4 items-center justify-center rounded-full bg-[#dc2626] px-1 text-[10px] font-semibold text-white ring-2 ring-surface">
+              {unread > 9 ? '9+' : unread}
+            </span>
+          )}
         </button>
       )}
     >

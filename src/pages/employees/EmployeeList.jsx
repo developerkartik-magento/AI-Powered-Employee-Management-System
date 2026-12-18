@@ -1,13 +1,15 @@
-import { useMemo } from 'react'
+import { useMemo, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
-import { Eye, Pencil, Plus, Search, Trash2, UserCheck, UserX, X } from 'lucide-react'
-import { Button, DataTable, Input, PageHeader, Select } from '@/components/ui'
+import { Download, Eye, Pencil, Plus, Search, Trash2, UserCheck, UserX, X } from 'lucide-react'
+import { Button, DataTable, Input, PageHeader, Select, useToast } from '@/components/ui'
+import BulkActionsBar from '@/components/employees/BulkActionsBar'
 import EmployeeIdentity from '@/components/employees/EmployeeIdentity'
 import EmployeeStatusBadge from '@/components/employees/EmployeeStatusBadge'
 import { useEmployees } from '@/context/EmployeeContext'
 import { useEmployeeActions } from '@/hooks/useEmployeeActions'
 import { EMPLOYEE_STATUSES, PAGE_SIZE } from '@/config/employee'
 import { cn } from '@/lib/cn'
+import { exportEmployees } from '@/lib/employeeExport'
 import { formatDate, fullName } from '@/lib/format'
 
 function IconAction({ icon: Icon, label, onClick, danger }) {
@@ -29,7 +31,8 @@ function IconAction({ icon: Icon, label, onClick, danger }) {
 
 export default function EmployeeList() {
   const navigate = useNavigate()
-  const { employees, departments } = useEmployees()
+  const { employees, departments, getEmployee } = useEmployees()
+  const toast = useToast()
   const departmentNames = useMemo(() => departments.map((d) => d.name), [departments])
   const { requestDelete, requestToggleStatus, dialog } = useEmployeeActions()
 
@@ -55,6 +58,18 @@ export default function EmployeeList() {
       return fullName(e).toLowerCase().includes(q) || e.id.toLowerCase().includes(q)
     })
   }, [employees, query, department, status])
+
+  // Changing filters clears the selection, so a bulk action never touches rows that are out of view.
+  const filterKey = `${query}|${department}|${status}`
+  const [selection, setSelection] = useState({ filterKey, ids: new Set() })
+  const selectedIds = useMemo(() => (selection.filterKey === filterKey ? selection.ids : new Set()), [selection, filterKey])
+  const setSelectedIds = (ids) => setSelection({ filterKey, ids })
+  const selected = filtered.filter((e) => selectedIds.has(e.id))
+
+  const handleExport = (rows) => {
+    exportEmployees(rows, getEmployee)
+    toast.success('Export ready', `${rows.length} ${rows.length === 1 ? 'employee' : 'employees'} saved as a CSV file.`)
+  }
 
   const hasFilters = query || department || status
 
@@ -115,9 +130,14 @@ export default function EmployeeList() {
         title="Employees"
         description={`${employees.length} people across ${departments.length} departments.`}
         actions={
-          <Button leftIcon={Plus} onClick={() => navigate('/employees/new')}>
-            Add employee
-          </Button>
+          <>
+            <Button variant="secondary" leftIcon={Download} disabled={!filtered.length} onClick={() => handleExport(filtered)}>
+              Export CSV
+            </Button>
+            <Button leftIcon={Plus} onClick={() => navigate('/employees/new')}>
+              Add employee
+            </Button>
+          </>
         }
       />
 
@@ -157,11 +177,24 @@ export default function EmployeeList() {
         </p>
       </div>
 
+      {selected.length > 0 && (
+        <BulkActionsBar
+          selected={selected}
+          totalResults={filtered.length}
+          onSelectAll={() => setSelectedIds(new Set(filtered.map((e) => e.id)))}
+          onClear={() => setSelectedIds(new Set())}
+          onExport={() => handleExport(selected)}
+        />
+      )}
+
       <DataTable
         columns={columns}
         rows={filtered}
         pageSize={PAGE_SIZE}
-        pageResetKey={`${query}|${department}|${status}`}
+        pageResetKey={filterKey}
+        selectedIds={selectedIds}
+        onSelectionChange={setSelectedIds}
+        getRowLabel={fullName}
         initialSort={{ key: 'id', dir: 'asc' }}
         emptyTitle="No employees match your filters"
         emptyDescription="Try a different name or ID, or clear the filters."

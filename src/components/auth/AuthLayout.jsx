@@ -13,7 +13,7 @@ export default function AuthLayout({ title, description, children, footer }) {
   return (
     <div className="flex min-h-screen bg-app">
       {/* Brand panel */}
-      <aside className="relative hidden w-[44%] max-w-xl flex-col justify-between overflow-hidden bg-primary-600 p-10 text-white lg:flex dark:bg-[#1e1b4b]">
+      <aside className="relative hidden w-[44%] max-w-xl flex-col justify-between overflow-hidden bg-navy p-10 text-white lg:flex">
         <div className="flex items-center gap-2.5">
           <span className="flex size-9 items-center justify-center rounded-lg bg-white/15 ring-1 ring-white/25">
             <Users className="size-5" aria-hidden="true" />
