@@ -5,8 +5,9 @@ import { useAuth } from '@/context/AuthContext'
 
 /** Renders child routes only for signed-in users; otherwise sends them to /login. */
 export function RequireAuth() {
-  const { isAuthenticated, signedOut } = useAuth()
+  const { isAuthenticated, checking, signedOut } = useAuth()
   const location = useLocation()
+  if (checking) return <Loading fullPage label="Checking your session…" />
   if (!isAuthenticated) return <Navigate to="/login" replace state={signedOut ? undefined : { from: location }} />
   return <Outlet />
 }
@@ -16,8 +17,9 @@ export function RequireAuth() {
  * requested (saved by RequireAuth), or the dashboard.
  */
 export function PublicOnly() {
-  const { isAuthenticated } = useAuth()
+  const { isAuthenticated, checking } = useAuth()
   const location = useLocation()
+  if (checking) return <Loading fullPage label="Checking your session…" />
   if (isAuthenticated) {
     const from = location.state?.from
     const to = from ? `${from.pathname}${from.search ?? ''}` : '/'

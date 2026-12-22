@@ -12,6 +12,7 @@ export default function ProfileSettings() {
   const saved = { name: user.name, organization: user.organization ?? '', role: user.role }
   const [values, setValues] = useState(saved)
   const [errors, setErrors] = useState({})
+  const [saving, setSaving] = useState(false)
 
   const dirty = Object.keys(saved).some((k) => values[k] !== saved[k])
 
@@ -21,17 +22,21 @@ export default function ProfileSettings() {
     if (Object.keys(errors).length) setErrors(validateProfile(next))
   }
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault()
     const found = validateProfile(values)
     setErrors(found)
     if (Object.keys(found).length) return
+    setSaving(true)
     try {
-      const u = updateProfile(values)
+      const u = await updateProfile(values)
       setValues({ name: u.name, organization: u.organization, role: u.role })
       toast.success('Profile updated', 'Your details have been saved.')
     } catch (err) {
+      if (err.details) setErrors(err.details)
       toast.error('Could not save profile', err.message)
+    } finally {
+      setSaving(false)
     }
   }
 
@@ -68,7 +73,7 @@ export default function ProfileSettings() {
           <Button variant="secondary" disabled={!dirty} onClick={() => { setValues(saved); setErrors({}) }}>
             Cancel
           </Button>
-          <Button type="submit" leftIcon={Save} disabled={!dirty}>
+          <Button type="submit" leftIcon={Save} loading={saving} disabled={!dirty}>
             Save changes
           </Button>
         </CardFooter>

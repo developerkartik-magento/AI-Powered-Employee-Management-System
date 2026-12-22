@@ -41,6 +41,7 @@ export default function Register() {
       const user = await register(values)
       toast.success('Account created', `Welcome to PeopleHub, ${user.name.split(' ')[0]}!`)
     } catch (err) {
+      if (err.details) setErrors(err.details)
       setFormError(err.message)
       setLoading(false)
     }

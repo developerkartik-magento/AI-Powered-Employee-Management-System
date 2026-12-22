@@ -1,4 +1,10 @@
+// Shared by the frontend forms and the API (server/src/validation/auth.js),
+// so both sides enforce the same rules. Keep this file free of browser-only code.
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/
+
+export const HR_ROLES = ['HR Administrator', 'HR Manager', 'HR Business Partner', 'Talent Acquisition Specialist', 'HR Generalist']
+
+export const isValidEmail = (email) => EMAIL_RE.test(String(email ?? '').trim())
 
 /** 0–4 score and label for the password strength meter. */
 export function getPasswordStrength(password = '') {
@@ -26,7 +32,7 @@ export function validateRegistration(v) {
   return errors
 }
 
-function passwordError(password) {
+export function passwordError(password) {
   if (!password) return 'Password is required.'
   if (password.length < 8) return 'Use at least 8 characters.'
   if (!/[A-Za-z]/.test(password) || !/\d/.test(password)) return 'Include at least one letter and one number.'

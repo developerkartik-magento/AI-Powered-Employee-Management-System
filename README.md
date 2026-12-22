@@ -1,40 +1,50 @@
 # PeopleHub
 
-Employee management system for HR teams. React + Vite + Tailwind CSS, frontend only
-(data is stored in the browser's localStorage until a backend is added).
+Employee management system for HR teams. React + Vite + Tailwind CSS frontend
+with a Node.js API (Express + Prisma) in `server/`.
+
+Sign-in and HR accounts run on the API. Employee, department and activity data
+is still stored in the browser's localStorage while it moves to the API, one
+phase at a time.
 
 ## Run it
 
+You need **two terminals**: one for the API, one for the frontend.
+
+**First time only:**
+
 ```bash
 npm install
-npm run dev
-```
-
-Then open http://localhost:5173.
-
-Other scripts:
-
-| Command         | What it does                                     |
-| --------------- | ------------------------------------------------ |
-| `npm run build` | Production build into `dist/`                    |
-| `npm run lint`  | ESLint (React, hooks and accessibility rules)    |
-
-## Backend API (in progress)
-
-The `server/` folder holds the API: Node.js, Express and Prisma with a SQLite
-database file. **The frontend doesn't use it yet**: it still reads localStorage
-until the API endpoints are connected in later phases.
-
-```bash
 cd server
 npm install
 cp .env.example .env     # local settings; .env is git-ignored
-npm run db:migrate       # creates prisma/dev.db and loads the demo data
-npm run dev              # http://localhost:4000 (restarts when files change)
+npm run db:migrate       # creates server/prisma/dev.db and loads the demo data
+cd ..
 ```
 
-Check it works: http://localhost:4000/api/health should report 32 employees,
-5 departments and 1 user.
+**Every time:**
+
+```bash
+npm run dev:api          # terminal 1: API on http://localhost:4000
+npm run dev              # terminal 2: app on http://localhost:5173
+```
+
+Then open http://localhost:5173. The frontend forwards `/api` requests to the
+API (see `vite.config.js`), so both share one address and the sign-in cookie
+works. If the API isn't running, the login page says so.
+
+| Command (project root) | What it does                                     |
+| ---------------------- | ------------------------------------------------ |
+| `npm run dev`          | Start the frontend                               |
+| `npm run dev:api`      | Start the API (same as `npm run dev` in server/) |
+| `npm run build`        | Production build into `dist/`                    |
+| `npm run lint`         | ESLint (frontend and server)                     |
+
+## Backend API
+
+Node.js, Express and Prisma with a SQLite database file (`server/prisma/dev.db`).
+Check it works: http://localhost:4000/api/health reports the database status and
+record counts.
 
 | Command (inside `server/`) | What it does                                           |
 | -------------------------- | ------------------------------------------------------ |
@@ -50,9 +60,24 @@ The demo data comes from the same `src/data/` files the frontend uses. To switch
 to PostgreSQL later, change `provider` in `server/prisma/schema.prisma` and
 `DATABASE_URL` in `server/.env`.
 
+**Auth endpoints** (`/api/auth`): `POST /register`, `POST /login`, `POST /logout`,
+`GET /me`, `PATCH /me` (profile) and `POST /change-password`.
+
+- Passwords are hashed with bcrypt. Sign-in uses a random session token in an
+  httpOnly cookie that page JavaScript can't read. The database stores only a
+  SHA-256 hash of the token.
+- "Keep me signed in" lasts 7 days. Without it, the session ends when the
+  browser closes, or after 24 hours at most.
+- Changing your password signs out every other browser.
+- Sign-in is limited to 10 failed attempts per 15 minutes per IP address, and
+  registration to 10 accounts per hour.
+- Requests that change data are accepted only from the frontend's address
+  (`CLIENT_ORIGIN` in `server/.env`), together with SameSite cookies.
+- Validation rules are shared: the server imports `src/lib/authValidation.js`.
+
 ## Demo HR account
 
-A demo account is created automatically, so you can sign in without registering:
+The database seed creates a demo account, so you can sign in without registering:
 
 | Field    | Value                  |
 | -------- | ---------------------- |
@@ -60,10 +85,9 @@ A demo account is created automatically, so you can sign in without registering:
 | Password | `PeopleHub@2026`       |
 
 The login page also has a **Use demo account** button that fills these in.
-The values live in `src/data/demoAccount.js`. Set `VITE_ENABLE_DEMO_ACCOUNT=false`
-in `.env` to turn the demo account off (do this for any real deployment, since the
-password is public). The backend seeds the same account; turn it off there with
-`DEMO_ACCOUNT_ENABLED=false` in `server/.env`.
+For any real deployment, turn the demo account off, since its password is public:
+set `DEMO_ACCOUNT_ENABLED=false` in `server/.env` (the account isn't created) and
+`VITE_ENABLE_DEMO_ACCOUNT=false` in `.env` (the button is hidden).
 
 You can also click **Create an HR account** to register your own account.
 
@@ -71,8 +95,7 @@ You can also click **Create an HR account** to register your own account.
 
 - **Settings** (sidebar) lets you edit your profile, change your password, pick a
   theme, reset the demo data and clear AI Assistant history.
-
-- Accounts, sessions and app data are stored only in this browser. Passwords are
-  hashed (PBKDF2 + salt), but real authentication needs a backend.
+- Accounts and sessions live on the server. Employee, department and activity
+  data is still in this browser's localStorage until the next phases move it.
 - The AI Assistant runs in local demo mode. See `src/ai/` and `.env.example` for
   how a Claude-backed provider plugs in later.

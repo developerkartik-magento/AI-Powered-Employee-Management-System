@@ -37,7 +37,7 @@ export default function AuthLayout({ title, description, children, footer }) {
           </ul>
         </div>
         <p className="flex items-center gap-2 text-xs text-white/70">
-          <ShieldCheck className="size-4" aria-hidden="true" /> Demo build: accounts are stored only in this browser.
+          <ShieldCheck className="size-4" aria-hidden="true" /> Passwords are stored securely and sessions are managed by the server.
         </p>
       </aside>
 

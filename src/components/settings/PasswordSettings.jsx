@@ -31,7 +31,7 @@ export default function PasswordSettings() {
       setValues(empty)
       toast.success('Password changed', 'Use your new password next time you sign in.')
     } catch (err) {
-      setErrors({ currentPassword: err.message })
+      setErrors(err.details ?? { currentPassword: err.message })
     } finally {
       setLoading(false)
     }

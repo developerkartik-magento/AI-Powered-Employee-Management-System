@@ -55,7 +55,7 @@ export default function DataSettings() {
     <Card as="section" aria-labelledby="data-heading">
       <CardHeader
         title={<span id="data-heading">Data &amp; storage</span>}
-        description="PeopleHub data is stored in this browser until a backend is connected."
+        description="Your account is stored on the server. Employee and department data is still stored in this browser until it moves to the server."
       />
       <ul className="divide-y divide-border">
         {rows.map(({ key, icon: Icon, title, description, button }) => (

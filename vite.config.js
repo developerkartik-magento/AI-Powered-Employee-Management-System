@@ -10,4 +10,8 @@ export default defineConfig({
       '@': fileURLToPath(new URL('./src', import.meta.url)),
     },
   },
+  // Forward /api requests to the backend (server/, port 4000). The browser
+  // then talks to one origin, so the session cookie just works.
+  server: { proxy: { '/api': 'http://localhost:4000' } },
+  preview: { proxy: { '/api': 'http://localhost:4000' } },
 })

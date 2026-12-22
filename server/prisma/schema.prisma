@@ -27,6 +27,23 @@ model User {
   isDemo       Boolean  @default(false)
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
+
+  sessions Session[]
+}
+
+/// A signed-in browser. The browser holds a random token in an httpOnly
+/// cookie; only its SHA-256 hash is stored here, so a copy of the database
+/// can't be used to sign in. Deleting the row signs that browser out.
+model Session {
+  id         String   @id // SHA-256 hash of the cookie token
+  userId     String
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  persistent Boolean  @default(false) // "Remember me" was ticked
+  expiresAt  DateTime
+  createdAt  DateTime @default(now())
+
+  @@index([userId])
+  @@index([expiresAt])
 }
 
 model Department {
