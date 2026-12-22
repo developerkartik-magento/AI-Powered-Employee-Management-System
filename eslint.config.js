@@ -39,4 +39,9 @@ export default [
       'jsx-a11y/no-autofocus': ['error', { ignoreNonDOM: true }],
     },
   },
+  // Backend (server/) runs in Node, not the browser.
+  {
+    files: ['server/**/*.js'],
+    languageOptions: { globals: globals.node },
+  },
 ]

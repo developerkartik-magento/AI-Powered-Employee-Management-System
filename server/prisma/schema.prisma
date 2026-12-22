@@ -1,0 +1,93 @@
+// PeopleHub database schema.
+//
+// SQLite in development (a single file, nothing to install). To move to
+// PostgreSQL, change `provider` to "postgresql" and DATABASE_URL in .env,
+// then run `npm run db:migrate`.
+//
+// Allowed values for `status`, `role` and `type` columns are enforced in the
+// API's validation layer (SQLite has no enum type).
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+/// An HR user who can sign in. Passwords are stored only as bcrypt hashes.
+model User {
+  id           String   @id @default(cuid())
+  name         String
+  email        String   @unique // always stored lower-case
+  passwordHash String
+  organization String
+  role         String // HR Administrator | HR Manager | HR Business Partner | ...
+  isDemo       Boolean  @default(false)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+}
+
+model Department {
+  code        String   @id // e.g. "ENG"
+  name        String   @unique
+  location    String
+  description String   @default("")
+  status      String   @default("Active") // Active | Inactive
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  /// Department head. Cleared automatically if that employee is deleted.
+  headId String?   @unique
+  head   Employee? @relation("DepartmentHead", fields: [headId], references: [id], onDelete: SetNull)
+
+  employees Employee[] @relation("DepartmentMembers")
+}
+
+model Employee {
+  id              String   @id // e.g. "EMP-1001"
+  firstName       String
+  lastName        String
+  email           String   @unique
+  phone           String
+  designation     String
+  location        String
+  joiningDate     String // calendar date "YYYY-MM-DD" (no time zone to shift it)
+  status          String   @default("Active") // Active | On Leave | Inactive
+  experienceYears Int?
+  skills          Json     @default("[]") // array of strings
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  /// Linked by code, so renaming a department never touches employee rows.
+  /// A department can't be deleted while it still has employees.
+  departmentCode String
+  department     Department @relation("DepartmentMembers", fields: [departmentCode], references: [code], onUpdate: Cascade, onDelete: Restrict)
+
+  /// Reporting manager. If the manager is deleted, their reports become top-level.
+  managerId String?
+  manager   Employee?  @relation("ReportingLine", fields: [managerId], references: [id], onDelete: SetNull)
+  reports   Employee[] @relation("ReportingLine")
+
+  headOf Department? @relation("DepartmentHead")
+
+  @@index([departmentCode])
+  @@index([managerId])
+  @@index([status])
+}
+
+/// Activity feed and employee timelines. Not linked by foreign key on purpose:
+/// history stays readable after an employee or department is deleted.
+model Activity {
+  id             String   @id @default(cuid())
+  type           String // joined | created | updated | activated | deactivated | deleted | department
+  message        String
+  employeeId     String?
+  departmentCode String?
+  changes        Json? // optional [{ label, from, to }]
+  createdAt      DateTime @default(now())
+
+  @@index([createdAt])
+  @@index([employeeId])
+}
