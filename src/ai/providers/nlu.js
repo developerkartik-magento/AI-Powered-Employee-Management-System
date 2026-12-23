@@ -85,12 +85,20 @@ export async function understand(message) {
   const text = message.toLowerCase().trim()
   const [employees, departments] = await Promise.all([getEmployees(), getDepartments()])
   const location = findLocation(text)
+  let skill = findSkill(text, employees)
+  let department = findDepartment(text, departments)
+  // One word can be both a department and a skill ("Finance"). It means the
+  // department, unless the question is about skills.
+  if (skill && skill.toLowerCase() === department?.toLowerCase()) {
+    if (/\bskill(s|ed)?\b/.test(text)) department = null
+    else skill = null
+  }
   return {
     text,
-    skill: findSkill(text, employees),
+    skill,
     location: location?.value ?? null,
     locationSaid: location?.said ?? null,
-    department: findDepartment(text, departments),
+    department,
     status: findStatus(text),
     minExperience: findExperience(text),
     person: findPerson(text, employees),

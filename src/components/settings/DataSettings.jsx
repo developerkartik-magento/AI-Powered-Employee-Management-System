@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { MessageSquareX, RotateCcw } from 'lucide-react'
 import { Button, Card, CardHeader, ConfirmDialog, useToast } from '@/components/ui'
+import { useAuth } from '@/context/AuthContext'
 import { useEmployees } from '@/context/EmployeeContext'
 import { clearConversations } from '@/services/assistantHistoryService'
 
@@ -13,13 +14,14 @@ const ACTIONS = {
   },
   chats: {
     title: 'Clear assistant history?',
-    description: 'All saved AI Assistant conversations will be deleted. This cannot be undone.',
+    description: 'All your saved AI Assistant conversations will be deleted. This cannot be undone.',
     confirmLabel: 'Clear history',
   },
 }
 
 export default function DataSettings() {
   const { resetData, loaded, employees, departments } = useEmployees()
+  const { user } = useAuth()
   const toast = useToast()
   const [pending, setPending] = useState(null)
   const [saving, setSaving] = useState(false)
@@ -35,7 +37,7 @@ export default function DataSettings() {
       }
       setSaving(false)
     } else {
-      clearConversations()
+      clearConversations(user.id)
       toast.success('Assistant history cleared')
     }
     setPending(null)
@@ -53,7 +55,7 @@ export default function DataSettings() {
       key: 'chats',
       icon: MessageSquareX,
       title: 'Clear assistant history',
-      description: 'Delete saved AI Assistant conversations from this browser.',
+      description: 'Delete your saved AI Assistant conversations from this browser.',
       button: 'Clear',
     },
   ]

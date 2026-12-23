@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { sendToAssistant } from '@/ai/assistantService'
+import { useAuth } from '@/context/AuthContext'
 import { loadConversations, saveConversations } from '@/services/assistantHistoryService'
 const MAX_CONVERSATIONS = 20
 
@@ -7,23 +8,25 @@ const uid = () => `${Date.now().toString(36)}-${Math.random().toString(36).slice
 
 const newConversation = () => ({ id: uid(), title: 'New conversation', createdAt: new Date().toISOString(), updatedAt: new Date().toISOString(), messages: [] })
 
-function load() {
-  const saved = loadConversations()
+function load(userId) {
+  const saved = loadConversations(userId)
   if (saved?.conversations?.length) return saved
   const first = newConversation()
   return { conversations: [first], activeId: first.id }
 }
 
 /**
- * Chat state: conversations (persisted), the active one, and an in-flight
+ * Chat state: the signed-in user's conversations (persisted), the active one, and an in-flight
  * request with live progress (status text + tool steps).
  */
 export function useAssistantChat() {
-  const [state, setState] = useState(load)
+  const { user } = useAuth()
+  const userId = user.id
+  const [state, setState] = useState(() => load(userId))
   const [pending, setPending] = useState(null) // { status, steps: [{ name, summary?, done }] }
   const abortRef = useRef(null)
 
-  useEffect(() => saveConversations(state), [state])
+  useEffect(() => saveConversations(userId, state), [userId, state])
   useEffect(() => () => abortRef.current?.abort(), [])
 
   const active = state.conversations.find((c) => c.id === state.activeId) ?? state.conversations[0]

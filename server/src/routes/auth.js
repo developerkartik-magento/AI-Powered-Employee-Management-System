@@ -64,6 +64,18 @@ const registerLimiter = rateLimit({
   message: limitMessage('Too many accounts created from this network. Please try again later.'),
 })
 
+// 10 failed password changes per 15 minutes per user: someone who finds an open
+// browser can't keep guessing the current password.
+const passwordLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 10,
+  skipSuccessfulRequests: true,
+  keyGenerator: (req) => req.user.id,
+  standardHeaders: 'draft-8',
+  legacyHeaders: false,
+  message: limitMessage('Too many attempts. Please wait 15 minutes and try again.'),
+})
+
 authRouter.post('/register', registerLimiter, async (req, res) => {
   const body = req.body ?? {}
   assertValid(validateRegisterBody(body))
@@ -123,7 +135,7 @@ authRouter.patch('/me', requireAuth, async (req, res) => {
   res.json({ user: toPublicUser(user) })
 })
 
-authRouter.post('/change-password', requireAuth, async (req, res) => {
+authRouter.post('/change-password', requireAuth, passwordLimiter, async (req, res) => {
   const body = req.body ?? {}
   assertValid(validatePasswordChangeBody(body))
   if (!(await bcrypt.compare(body.currentPassword, req.user.passwordHash))) {

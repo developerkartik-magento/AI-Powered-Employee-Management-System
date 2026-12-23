@@ -74,7 +74,10 @@ to PostgreSQL later, change `provider` in `server/prisma/schema.prisma` and
   browser closes, or after 24 hours at most.
 - Changing your password signs out every other browser.
 - Sign-in is limited to 10 failed attempts per 15 minutes per IP address, and
-  registration to 10 accounts per hour.
+  registration to 10 accounts per hour. Changing a password allows 10 failed
+  attempts per 15 minutes per user.
+- In development the API accepts connections only from this computer. To test
+  from another device, set `HOST=0.0.0.0` in `server/.env`.
 - Requests that change data are accepted only from the frontend's address
   (`CLIENT_ORIGIN` in `server/.env`), together with SameSite cookies.
 - Validation rules are shared: the server imports `src/lib/authValidation.js`.
@@ -94,8 +97,8 @@ to PostgreSQL later, change `provider` in `server/prisma/schema.prisma` and
 - Each change and its history entry are saved together, or not at all.
 - The forms and the API share their rules (`src/lib/employeeValidation.js`,
   `src/lib/departmentValidation.js`); the API also checks types, lengths and links.
-- **Before putting this online:** anyone who registers can see and edit all
-  employees. Add invite-only registration or separate data per organization first.
+- Responses are sent with `Cache-Control: no-store`, so browsers don't keep
+  employee data on disk.
 
 ## Demo HR account
 
@@ -119,6 +122,24 @@ You can also click **Create an HR account** to register your own account.
   theme, reset the demo data and clear AI Assistant history.
 - Pages load the latest data when you open the app, after each change, and when
   you return to the browser tab.
-- AI Assistant conversations and the theme stay in this browser.
+- AI Assistant conversations and the theme stay in this browser. Each account sees
+  only its own conversations.
 - The AI Assistant runs in demo mode (no AI service) on data from the API. See `src/ai/` and `.env.example` for
   how a Claude-backed provider plugs in later.
+
+## Before putting this online
+
+The app is set up for local use. For a real deployment:
+
+- [ ] **Limit who can register.** Anyone who registers can see and edit all
+      employees. Add invite-only registration or separate data per organization.
+- [ ] Turn off the demo account (see above) and change or delete it if it exists.
+- [ ] Set `NODE_ENV=production` for the API. This makes the session cookie
+      HTTPS-only, turns off the demo data reset and hides error details.
+- [ ] Serve the app and `/api` from one HTTPS address, and set `CLIENT_ORIGIN` to it.
+- [ ] Behind a reverse proxy, configure Express's `trust proxy`. Otherwise all
+      visitors share one address, and one shared sign-in limit.
+- [ ] Use a database with backups (PostgreSQL instead of the SQLite file).
+- [ ] Run `npm audit` here and in `server/`. Prisma 6's command-line tool currently
+      reports issues in `effect` and `deepmerge-ts`; the running API doesn't use them.
+      The fix is Prisma 7, which needs configuration changes.

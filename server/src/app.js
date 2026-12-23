@@ -24,6 +24,11 @@ export function createApp() {
   app.use(express.json({ limit: '100kb' })) // parse JSON bodies, reject huge ones
   app.use(cookieParser()) // read the session cookie into req.cookies
   app.use(checkOrigin) // data-changing requests must come from our frontend
+  // Responses hold personal data, so the browser must not keep copies on disk.
+  app.use('/api', (req, res, next) => {
+    res.set('Cache-Control', 'no-store')
+    next()
+  })
 
   app.use('/api/health', healthRouter)
   app.use('/api/auth', authRouter)

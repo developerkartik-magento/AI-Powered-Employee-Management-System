@@ -3,7 +3,8 @@ import { createApp } from './app.js'
 import { config } from './config/env.js'
 import { prisma } from './lib/prisma.js'
 
-const server = createApp().listen(config.port, () => {
+const server = createApp().listen(config.port, config.host, (error) => {
+  if (error) throw error // for example, the port is already in use
   console.log(`PeopleHub API listening on http://localhost:${config.port}`)
   console.log(`Health check: http://localhost:${config.port}/api/health`)
 })
