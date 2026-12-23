@@ -9,13 +9,6 @@ import { apiRequest } from './apiClient'
 
 export { HR_ROLES } from '@/lib/authValidation'
 
-// Accounts and sessions used to live in localStorage (before the backend).
-// Remove those leftovers so no password hashes linger in the browser.
-for (const key of ['peoplehub.users.v1', 'peoplehub.session.v1']) {
-  localStorage.removeItem(key)
-  sessionStorage.removeItem(key)
-}
-
 /** The signed-in user, or null if there's no valid session. */
 export async function getCurrentUser() {
   try {

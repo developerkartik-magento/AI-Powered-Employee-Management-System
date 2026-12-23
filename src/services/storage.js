@@ -1,4 +1,5 @@
-// Thin localStorage wrapper shared by all frontend data services.
+// Thin localStorage wrapper for what stays in this browser: assistant
+// conversations and when notifications were last seen.
 
 export function readJSON(key) {
   try {
