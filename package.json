@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "dev:api": "npm --prefix server run dev",
+    "dev:api": "npm --prefix server start",
     "build": "vite build",
     "preview": "vite preview",
     "lint": "eslint ."

@@ -36,7 +36,7 @@ works. If the API isn't running, the login page says so.
 | Command (project root) | What it does                                     |
 | ---------------------- | ------------------------------------------------ |
 | `npm run dev`          | Start the frontend                               |
-| `npm run dev:api`      | Start the API (same as `npm run dev` in server/) |
+| `npm run dev:api`      | Start the API (same as `npm start` in server/)   |
 | `npm run build`        | Production build into `dist/`                    |
 | `npm run lint`         | ESLint (frontend and server)                     |
 
@@ -55,6 +55,11 @@ record counts.
 | `npm run db:seed:reset`    | Wipe PeopleHub data and load the demo data again       |
 | `npm run db:reset`         | Drop the whole database, re-create it and seed it      |
 | `npm run db:studio`        | Open Prisma Studio to browse the data in a browser     |
+
+`npm run dev:api` doesn't restart by itself: after changing server code, stop it
+with Ctrl+C and start it again. `npm run dev` inside `server/` does restart by
+itself, but on Windows it can also restart when a file is only read, which cuts
+off requests in progress ("Can't reach the PeopleHub server").
 
 The demo data comes from the same `src/data/` files the frontend uses. To switch
 to PostgreSQL later, change `provider` in `server/prisma/schema.prisma` and
