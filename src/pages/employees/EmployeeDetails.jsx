@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import {
   ArrowLeft,
@@ -43,11 +44,16 @@ export default function EmployeeDetails() {
   const { id } = useParams()
   const navigate = useNavigate()
   const { getEmployee, employees, departments } = useEmployees()
+  const [removed, setRemoved] = useState(null)
   const { requestDelete, requestToggleStatus, dialog } = useEmployeeActions({
-    onDeleted: () => navigate('/employees'),
+    onDeleted: (deleted) => {
+      setRemoved(deleted)
+      navigate('/employees')
+    },
   })
 
-  const employee = getEmployee(id)
+  // Keep showing a just-deleted profile until the list opens, instead of flashing "not found".
+  const employee = getEmployee(id) ?? (removed?.id === id ? removed : null)
 
   if (!employee) {
     return (

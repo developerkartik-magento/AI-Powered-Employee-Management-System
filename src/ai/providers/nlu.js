@@ -81,10 +81,9 @@ function findRole(text) {
   return word ? ROLE_WORDS[word] : null
 }
 
-export function understand(message) {
+export async function understand(message) {
   const text = message.toLowerCase().trim()
-  const employees = getEmployees()
-  const departments = getDepartments()
+  const [employees, departments] = await Promise.all([getEmployees(), getDepartments()])
   const location = findLocation(text)
   return {
     text,

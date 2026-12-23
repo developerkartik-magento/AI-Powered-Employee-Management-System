@@ -12,11 +12,12 @@
  */
 import bcrypt from 'bcryptjs'
 import { Router } from 'express'
-import rateLimit from 'express-rate-limit'
+import { rateLimit } from 'express-rate-limit'
 import { HttpError } from '../lib/httpError.js'
 import { prisma } from '../lib/prisma.js'
 import { createSession, deleteExpiredSessions, destroySession, SESSION_COOKIE } from '../lib/session.js'
 import { requireAuth } from '../middleware/auth.js'
+import { assertValid } from '../validation/common.js'
 import {
   validateLoginBody,
   validatePasswordChangeBody,
@@ -41,10 +42,6 @@ const toPublicUser = (u) => ({
   isDemo: u.isDemo,
   createdAt: u.createdAt,
 })
-
-function assertValid(errors) {
-  if (Object.keys(errors).length) throw new HttpError(400, 'Please fix the highlighted fields.', errors)
-}
 
 const limitMessage = (message) => ({ error: { message } })
 

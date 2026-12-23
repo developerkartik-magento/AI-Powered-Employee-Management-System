@@ -8,7 +8,7 @@ const ACTIONS = {
   reset: {
     title: 'Reset demo data?',
     description:
-      'All employees, departments and activity go back to the original sample data. Any changes you made will be lost. This cannot be undone.',
+      'All employees, departments and activity go back to the original sample data, for everyone who uses this server. All changes will be lost. This cannot be undone.',
     confirmLabel: 'Reset data',
   },
   chats: {
@@ -19,14 +19,21 @@ const ACTIONS = {
 }
 
 export default function DataSettings() {
-  const { resetData, employees, departments } = useEmployees()
+  const { resetData, loaded, employees, departments } = useEmployees()
   const toast = useToast()
   const [pending, setPending] = useState(null)
+  const [saving, setSaving] = useState(false)
 
-  const confirm = () => {
+  const confirm = async () => {
     if (pending === 'reset') {
-      resetData()
-      toast.success('Demo data restored', 'Employees, departments and activity were reset.')
+      setSaving(true)
+      try {
+        await resetData()
+        toast.success('Demo data restored', 'Employees, departments and activity were reset.')
+      } catch (err) {
+        toast.error('Could not reset the data', err.message)
+      }
+      setSaving(false)
     } else {
       clearConversations()
       toast.success('Assistant history cleared')
@@ -39,7 +46,7 @@ export default function DataSettings() {
       key: 'reset',
       icon: RotateCcw,
       title: 'Reset demo data',
-      description: `Restore the sample directory. Currently ${employees.length} employees in ${departments.length} departments.`,
+      description: `Restore the sample directory.${loaded ? ` Currently ${employees.length} employees in ${departments.length} departments.` : ''}`,
       button: 'Reset',
     },
     {
@@ -55,7 +62,7 @@ export default function DataSettings() {
     <Card as="section" aria-labelledby="data-heading">
       <CardHeader
         title={<span id="data-heading">Data &amp; storage</span>}
-        description="Your account is stored on the server. Employee and department data is still stored in this browser until it moves to the server."
+        description="Your account, employees, departments and activity are stored on the server. Assistant conversations stay in this browser."
       />
       <ul className="divide-y divide-border">
         {rows.map(({ key, icon: Icon, title, description, button }) => (
@@ -76,6 +83,7 @@ export default function DataSettings() {
       <ConfirmDialog
         open={!!pending}
         variant="danger"
+        loading={saving}
         {...(ACTIONS[pending] ?? {})}
         onConfirm={confirm}
         onCancel={() => setPending(null)}

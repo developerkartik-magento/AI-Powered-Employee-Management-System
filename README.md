@@ -3,9 +3,8 @@
 Employee management system for HR teams. React + Vite + Tailwind CSS frontend
 with a Node.js API (Express + Prisma) in `server/`.
 
-Sign-in and HR accounts run on the API. Employee, department and activity data
-is still stored in the browser's localStorage while it moves to the API, one
-phase at a time.
+HR accounts, employees, departments and activity history are stored in the API's
+database. Everyone who signs in sees and edits the same company directory.
 
 ## Run it
 
@@ -80,6 +79,24 @@ to PostgreSQL later, change `provider` in `server/prisma/schema.prisma` and
   (`CLIENT_ORIGIN` in `server/.env`), together with SameSite cookies.
 - Validation rules are shared: the server imports `src/lib/authValidation.js`.
 
+**Data endpoints** (all need a signed-in user):
+
+| Endpoint                          | What it does                                                    |
+| --------------------------------- | --------------------------------------------------------------- |
+| `/api/employees`                  | `GET` all, `POST` to add                                        |
+| `/api/employees/:id`              | `GET`, `PUT` (full profile), `DELETE`                           |
+| `POST /api/employees/bulk-update` | `{ ids, department }` or `{ ids, status }`                      |
+| `/api/departments`                | `GET` all, `POST` to add                                        |
+| `/api/departments/:code`          | `GET`, `PUT`, `DELETE` (refused while it still has employees)   |
+| `GET /api/activities`             | The 1,000 newest history entries                                |
+| `POST /api/demo/reset`            | Restore the demo data for everyone (off when `NODE_ENV=production`) |
+
+- Each change and its history entry are saved together, or not at all.
+- The forms and the API share their rules (`src/lib/employeeValidation.js`,
+  `src/lib/departmentValidation.js`); the API also checks types, lengths and links.
+- **Before putting this online:** anyone who registers can see and edit all
+  employees. Add invite-only registration or separate data per organization first.
+
 ## Demo HR account
 
 The database seed creates a demo account, so you can sign in without registering:
@@ -100,7 +117,8 @@ You can also click **Create an HR account** to register your own account.
 
 - **Settings** (sidebar) lets you edit your profile, change your password, pick a
   theme, reset the demo data and clear AI Assistant history.
-- Accounts and sessions live on the server. Employee, department and activity
-  data is still in this browser's localStorage until the next phases move it.
-- The AI Assistant runs in local demo mode. See `src/ai/` and `.env.example` for
+- Pages load the latest data when you open the app, after each change, and when
+  you return to the browser tab.
+- AI Assistant conversations and the theme stay in this browser.
+- The AI Assistant runs in demo mode (no AI service) on data from the API. See `src/ai/` and `.env.example` for
   how a Claude-backed provider plugs in later.

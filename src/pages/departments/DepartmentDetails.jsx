@@ -1,4 +1,4 @@
-import { useMemo } from 'react'
+import { useMemo, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { ArrowLeft, Building2, MapPin, Pencil, Trash2, UserCheck, Users, UserX, Plane } from 'lucide-react'
 import { Button, Card, CardContent, CardHeader, DataTable, EmptyState } from '@/components/ui'
@@ -24,9 +24,16 @@ export default function DepartmentDetails() {
   const { code } = useParams()
   const navigate = useNavigate()
   const { getDepartment, getEmployee, employees } = useDepartments()
-  const { openEdit, requestDelete, dialogs } = useDepartmentActions({ onDeleted: () => navigate('/departments') })
+  const [removed, setRemoved] = useState(null)
+  const { openEdit, requestDelete, dialogs } = useDepartmentActions({
+    onDeleted: (deleted) => {
+      setRemoved(deleted)
+      navigate('/departments')
+    },
+  })
 
-  const department = getDepartment(code)
+  // Keep showing a just-deleted department until the list opens, instead of flashing "not found".
+  const department = getDepartment(code) ?? (removed?.code === code ? removed : null)
   const metrics = useMemo(() => (department ? getDepartmentMetrics(department, employees) : null), [department, employees])
 
   if (!department) {

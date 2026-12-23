@@ -1,4 +1,4 @@
-import { getAllReportIds } from './orgChart'
+import { getAllReportIds } from './orgChart.js'
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/
 const PHONE_RE = /^\+?[\d\s()-]{7,20}$/

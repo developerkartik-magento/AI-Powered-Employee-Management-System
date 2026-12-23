@@ -46,8 +46,8 @@ export const searchEmployeesTool = {
   name: 'search_employees',
   description: 'Search the employee directory with optional filters. Returns matching employees.',
   input_schema: { type: 'object', properties: filterProps },
-  run(input) {
-    const results = getEmployees().filter((e) => matches(e, input)).map(toEmployeeSnapshot)
+  async run(input) {
+    const results = (await getEmployees()).filter((e) => matches(e, input)).map(toEmployeeSnapshot)
     return { total: results.length, employees: results }
   },
 }
@@ -60,8 +60,8 @@ export const getEmployeeDetailsTool = {
     properties: { employeeId: { type: 'string', description: 'e.g. "EMP-1002"' } },
     required: ['employeeId'],
   },
-  run({ employeeId }) {
-    const employees = getEmployees()
+  async run({ employeeId }) {
+    const employees = await getEmployees()
     const e = employees.find((x) => x.id === employeeId?.toUpperCase())
     if (!e) return { found: false }
     const manager = employees.find((x) => x.id === e.managerId)
@@ -76,8 +76,8 @@ export const countEmployeesTool = {
   name: 'count_employees',
   description: 'Count employees matching optional filters, with a breakdown by department and status.',
   input_schema: { type: 'object', properties: filterProps },
-  run(input) {
-    const all = getEmployees()
+  async run(input) {
+    const all = await getEmployees()
     const matched = all.filter((e) => matches(e, input))
     const tally = (key) =>
       matched.reduce((acc, e) => {

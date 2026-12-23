@@ -11,6 +11,7 @@ function BulkEditModal({ field, selected, onClose, onDone }) {
   const { departments, bulkUpdateEmployees } = useEmployees()
   const toast = useToast()
   const [value, setValue] = useState('')
+  const [saving, setSaving] = useState(false)
   const isDepartment = field === 'department'
 
   const affected = value ? selected.filter((e) => e[field] !== value) : []
@@ -19,9 +20,10 @@ function BulkEditModal({ field, selected, onClose, onDone }) {
     ? affected.flatMap((e) => departments.filter((d) => d.headId === e.id && d.name !== value).map((d) => `${fullName(e)} (${d.name})`))
     : []
 
-  const apply = () => {
+  const apply = async () => {
+    setSaving(true)
     try {
-      const count = bulkUpdateEmployees(affected.map((e) => e.id), { [field]: value })
+      const count = await bulkUpdateEmployees(affected.map((e) => e.id), { [field]: value })
       toast.success(
         isDepartment ? 'Department changed' : 'Status changed',
         `${people(count)} ${isDepartment ? 'moved to' : 'marked'} ${value}.`,
@@ -29,20 +31,21 @@ function BulkEditModal({ field, selected, onClose, onDone }) {
       onDone()
     } catch (err) {
       toast.error('Could not update employees', err.message)
+      setSaving(false)
     }
   }
 
   return (
     <Modal
       open
-      onClose={onClose}
+      onClose={saving ? undefined : onClose}
       size="sm"
       title={isDepartment ? 'Change department' : 'Change status'}
       description={`${people(selected.length)} selected`}
       footer={
         <>
-          <Button variant="secondary" onClick={onClose}>Cancel</Button>
-          <Button onClick={apply} disabled={!affected.length}>
+          <Button variant="secondary" onClick={onClose} disabled={saving}>Cancel</Button>
+          <Button onClick={apply} loading={saving} disabled={!affected.length}>
             {affected.length ? `Update ${people(affected.length)}` : 'Update'}
           </Button>
         </>

@@ -1,6 +1,7 @@
 import { lazy } from 'react'
 import { BrowserRouter, Route, Routes } from 'react-router-dom'
 import MainLayout from '@/components/layout/MainLayout'
+import RequireData from '@/components/layout/RequireData'
 import { PublicOnly, RequireAuth } from '@/components/auth/RouteGuards'
 import { ToastProvider } from '@/components/ui'
 import { EmployeeProvider } from '@/context/EmployeeContext'
@@ -38,18 +39,20 @@ export default function App() {
                 </Route>
                 <Route element={<RequireAuth />}>
                   <Route element={<MainLayout />}>
-                    <Route index element={<Dashboard />} />
-                    <Route path="employees">
-                      <Route index element={<EmployeeList />} />
-                      <Route path="new" element={<EmployeeCreate />} />
-                      <Route path=":id" element={<EmployeeDetails />} />
-                      <Route path=":id/edit" element={<EmployeeEdit />} />
+                    <Route element={<RequireData />}>
+                      <Route index element={<Dashboard />} />
+                      <Route path="employees">
+                        <Route index element={<EmployeeList />} />
+                        <Route path="new" element={<EmployeeCreate />} />
+                        <Route path=":id" element={<EmployeeDetails />} />
+                        <Route path=":id/edit" element={<EmployeeEdit />} />
+                      </Route>
+                      <Route path="departments">
+                        <Route index element={<DepartmentList />} />
+                        <Route path=":code" element={<DepartmentDetails />} />
+                      </Route>
+                      <Route path="org-chart" element={<OrgChart />} />
                     </Route>
-                    <Route path="departments">
-                      <Route index element={<DepartmentList />} />
-                      <Route path=":code" element={<DepartmentDetails />} />
-                    </Route>
-                    <Route path="org-chart" element={<OrgChart />} />
                     <Route path="ai-assistant" element={<AiAssistant />} />
                     <Route path="settings" element={<Settings />} />
                     <Route path="design-system" element={<DesignSystem />} />

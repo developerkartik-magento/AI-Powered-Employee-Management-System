@@ -1,5 +1,5 @@
 // Seed department data. `headId` references an employee id in employees.js.
-// After first load, departmentService (localStorage) is the source of truth.
+// The server loads it into the database, which is the source of truth afterwards.
 export const seedDepartments = [
   {
     name: 'Engineering',

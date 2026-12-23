@@ -56,10 +56,13 @@ model Department {
   updatedAt   DateTime @updatedAt
 
   /// Department head. Cleared automatically if that employee is deleted.
-  headId String?   @unique
+  /// One person may head several departments.
+  headId String?
   head   Employee? @relation("DepartmentHead", fields: [headId], references: [id], onDelete: SetNull)
 
   employees Employee[] @relation("DepartmentMembers")
+
+  @@index([headId])
 }
 
 model Employee {
@@ -87,7 +90,7 @@ model Employee {
   manager   Employee?  @relation("ReportingLine", fields: [managerId], references: [id], onDelete: SetNull)
   reports   Employee[] @relation("ReportingLine")
 
-  headOf Department? @relation("DepartmentHead")
+  headOf Department[] @relation("DepartmentHead")
 
   @@index([departmentCode])
   @@index([managerId])

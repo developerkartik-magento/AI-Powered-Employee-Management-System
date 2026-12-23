@@ -1,4 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
+import { setUnauthorizedHandler } from '@/services/apiClient'
 import * as authService from '@/services/authService'
 
 const AuthContext = createContext(null)
@@ -27,11 +28,11 @@ export function AuthProvider({ children }) {
     }
   }, [])
 
-  // A 401 on any signed-in request means the session ended on the server
-  // (expired, or signed out by a password change elsewhere).
-  const handleAuthError = useCallback((error) => {
-    if (error?.status === 401) setUser(null)
-    throw error
+  // A 401 on any request means the session ended on the server (expired, or
+  // signed out by a password change elsewhere), so show the login page.
+  useEffect(() => {
+    setUnauthorizedHandler(() => setUser(null))
+    return () => setUnauthorizedHandler(() => {})
   }, [])
 
   const login = useCallback(async (credentials) => {
@@ -59,16 +60,13 @@ export function AuthProvider({ children }) {
     }
   }, [])
 
-  const updateProfile = useCallback(
-    async (data) => {
-      const u = await authService.updateProfile(data).catch(handleAuthError)
-      setUser(u)
-      return u
-    },
-    [handleAuthError],
-  )
+  const updateProfile = useCallback(async (data) => {
+    const u = await authService.updateProfile(data)
+    setUser(u)
+    return u
+  }, [])
 
-  const changePassword = useCallback((data) => authService.changePassword(data).catch(handleAuthError), [handleAuthError])
+  const changePassword = useCallback((data) => authService.changePassword(data), [])
 
   const value = useMemo(
     () => ({ user, isAuthenticated: !!user, checking, signedOut, login, register, logout, updateProfile, changePassword }),

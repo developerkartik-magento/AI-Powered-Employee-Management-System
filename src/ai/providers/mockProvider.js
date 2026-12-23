@@ -222,7 +222,7 @@ export async function reply({ messages, onEvent = () => {}, signal }) {
   onEvent({ type: 'status', text: 'Understanding your question…' })
   await sleep(randomDelay() * 0.5, signal)
 
-  const nlu = understand(message)
+  const nlu = await understand(message)
   const p = plan(nlu)
   if (p.intent === 'error') {
     throw new Error('The assistant service is unavailable (simulated error). Please try again.')
@@ -234,7 +234,7 @@ export async function reply({ messages, onEvent = () => {}, signal }) {
     onEvent({ type: 'tool_start', name: call.name, input: call.input })
     const started = performance.now()
     await sleep(randomDelay(), signal)
-    const result = executeTool(call.name, call.input)
+    const result = await executeTool(call.name, call.input)
     const summary =
       result.total != null ? plural(result.total, 'match', 'matches')
       : result.count != null ? `count = ${result.count}`

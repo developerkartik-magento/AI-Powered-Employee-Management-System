@@ -12,28 +12,33 @@ export function useEmployeeActions({ onDeleted } = {}) {
   const toast = useToast()
   const [pending, setPending] = useState(null) // { type, employee }
 
+  const [saving, setSaving] = useState(false)
+
   const close = () => setPending(null)
 
-  const confirm = () => {
-    if (!pending) return
+  const confirm = async () => {
+    if (!pending || saving) return
     const { type, employee } = pending
     const name = fullName(employee)
+    setSaving(true)
     try {
       if (type === 'delete') {
-        deleteEmployee(employee.id)
+        await deleteEmployee(employee.id)
         toast.success('Employee deleted', `${name} was removed from the directory.`)
         onDeleted?.(employee)
       } else if (type === 'deactivate') {
-        setEmployeeStatus(employee.id, 'Inactive')
+        await setEmployeeStatus(employee.id, 'Inactive')
         toast.success('Employee deactivated', `${name} is now inactive.`)
       } else {
-        setEmployeeStatus(employee.id, 'Active')
+        await setEmployeeStatus(employee.id, 'Active')
         toast.success('Employee activated', `${name} is now active.`)
       }
     } catch (err) {
       toast.error('Action failed', err.message)
+    } finally {
+      setSaving(false)
+      close()
     }
-    close()
   }
 
   const reportCount = pending ? employees.filter((e) => e.managerId === pending.employee.id).length : 0
@@ -73,6 +78,7 @@ export function useEmployeeActions({ onDeleted } = {}) {
       description={current?.description(fullName(pending?.employee))}
       confirmLabel={current?.confirmLabel}
       variant={current?.variant}
+      loading={saving}
       onConfirm={confirm}
       onCancel={close}
     />

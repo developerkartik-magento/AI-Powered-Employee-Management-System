@@ -15,10 +15,10 @@ export const getDepartmentSummaryTool = {
       sortBy: { type: 'string', enum: ['name', 'size'], description: 'Sort order; "size" = most employees first.' },
     },
   },
-  run({ department, sortBy = 'name' } = {}) {
-    const employees = getEmployees()
+  async run({ department, sortBy = 'name' } = {}) {
+    const [employees, departments] = await Promise.all([getEmployees(), getDepartments()])
     const byId = new Map(employees.map((e) => [e.id, e]))
-    let list = getDepartments()
+    let list = departments
       .filter((d) => !department || d.name === department)
       .map((d) => {
         const { total, active, onLeave, inactive } = getDepartmentMetrics(d, employees)

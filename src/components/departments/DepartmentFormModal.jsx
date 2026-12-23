@@ -8,13 +8,17 @@ import { fullName } from '@/lib/format'
 
 const empty = { name: '', code: '', headId: '', location: '', description: '', status: 'Active' }
 
-/** Add / edit department dialog. Mount with a `key` so it resets per department. */
+/**
+ * Add / edit department dialog. Mount with a `key` so it resets per department.
+ * onSubmit(values) may reject with an ApiError; its field `details` are shown on the form.
+ */
 export default function DepartmentFormModal({ open, department, onClose, onSubmit }) {
   const { departments, employees } = useDepartments()
   const isEdit = !!department
   const [values, setValues] = useState(() => ({ ...empty, ...department, headId: department?.headId ?? '' }))
   const [errors, setErrors] = useState({})
   const [submitted, setSubmitted] = useState(false)
+  const [saving, setSaving] = useState(false)
 
   const headOptions = useMemo(
     () =>
@@ -31,13 +35,20 @@ export default function DepartmentFormModal({ open, department, onClose, onSubmi
     if (submitted) setErrors(validateDepartment(next, departments, department?.code))
   }
 
-  const handleSubmit = (event) => {
+  const handleSubmit = async (event) => {
     event.preventDefault()
     setSubmitted(true)
     const found = validateDepartment(values, departments, department?.code)
     setErrors(found)
     if (Object.keys(found).length) return
-    onSubmit(values)
+    setSaving(true)
+    try {
+      await onSubmit(values)
+    } catch (err) {
+      setErrors(err.details ?? {})
+    } finally {
+      setSaving(false)
+    }
   }
 
   const field = (name) => ({ name, value: values[name], onChange: set(name), error: errors[name] })
@@ -45,13 +56,13 @@ export default function DepartmentFormModal({ open, department, onClose, onSubmi
   return (
     <Modal
       open={open}
-      onClose={onClose}
+      onClose={saving ? undefined : onClose}
       title={isEdit ? `Edit ${department.name}` : 'Add department'}
       description={isEdit ? 'Renaming a department also updates its employees.' : 'Create a new department for your organization.'}
       footer={
         <>
-          <Button variant="secondary" onClick={onClose}>Cancel</Button>
-          <Button type="submit" form="department-form">{isEdit ? 'Save changes' : 'Create department'}</Button>
+          <Button variant="secondary" onClick={onClose} disabled={saving}>Cancel</Button>
+          <Button type="submit" form="department-form" loading={saving}>{isEdit ? 'Save changes' : 'Create department'}</Button>
         </>
       }
     >

@@ -18,6 +18,13 @@ export class ApiError extends Error {
 
 const UNREACHABLE = "Can't reach the PeopleHub server. Make sure the API is running (npm run dev:api) and try again."
 
+let onUnauthorized = () => {}
+
+/** AuthContext registers what happens when the server says the session has ended. */
+export function setUnauthorizedHandler(handler) {
+  onUnauthorized = handler
+}
+
 export async function apiRequest(path, { method = 'GET', body } = {}) {
   let response
   try {
@@ -34,6 +41,7 @@ export async function apiRequest(path, { method = 'GET', body } = {}) {
   if (response.status === 204) return null
   const data = await response.json().catch(() => null)
   if (!response.ok) {
+    if (response.status === 401) onUnauthorized()
     // A proxy error page (API stopped) has no JSON body.
     if (!data?.error && response.status >= 500) throw new ApiError(0, UNREACHABLE)
     throw new ApiError(response.status, data?.error?.message ?? 'Something went wrong. Please try again.', data?.error?.details ?? null)

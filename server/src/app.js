@@ -5,9 +5,14 @@ import cors from 'cors'
 import express from 'express'
 import helmet from 'helmet'
 import { config } from './config/env.js'
+import { requireAuth } from './middleware/auth.js'
 import { checkOrigin } from './middleware/checkOrigin.js'
 import { errorHandler, notFound } from './middleware/errorHandler.js'
+import { activitiesRouter } from './routes/activities.js'
 import { authRouter } from './routes/auth.js'
+import { demoRouter } from './routes/demo.js'
+import { departmentsRouter } from './routes/departments.js'
+import { employeesRouter } from './routes/employees.js'
 import { healthRouter } from './routes/health.js'
 
 export function createApp() {
@@ -22,7 +27,12 @@ export function createApp() {
 
   app.use('/api/health', healthRouter)
   app.use('/api/auth', authRouter)
-  // Next phases: app.use('/api/employees', ...), app.use('/api/departments', ...), ...
+
+  // Everything below needs a signed-in user.
+  app.use('/api/employees', requireAuth, employeesRouter)
+  app.use('/api/departments', requireAuth, departmentsRouter)
+  app.use('/api/activities', requireAuth, activitiesRouter)
+  app.use('/api/demo', requireAuth, demoRouter)
 
   app.use('/api', notFound)
   app.use(errorHandler)

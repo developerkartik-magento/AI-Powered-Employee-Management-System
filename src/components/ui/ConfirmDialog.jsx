@@ -2,7 +2,7 @@ import { AlertTriangle } from 'lucide-react'
 import Modal from './Modal'
 import Button from './Button'
 
-/** Confirmation modal for destructive or important actions. */
+/** Confirmation modal for destructive or important actions. While `loading`, it can't be closed or confirmed twice. */
 export default function ConfirmDialog({
   open,
   title,
@@ -10,19 +10,20 @@ export default function ConfirmDialog({
   confirmLabel = 'Confirm',
   cancelLabel = 'Cancel',
   variant = 'danger',
+  loading = false,
   onConfirm,
   onCancel,
 }) {
   return (
     <Modal
       open={open}
-      onClose={onCancel}
+      onClose={loading ? undefined : onCancel}
       size="sm"
       title={title}
       footer={
         <>
-          <Button variant="secondary" onClick={onCancel} data-autofocus>{cancelLabel}</Button>
-          <Button variant={variant} onClick={onConfirm}>{confirmLabel}</Button>
+          <Button variant="secondary" onClick={onCancel} disabled={loading} data-autofocus>{cancelLabel}</Button>
+          <Button variant={variant} onClick={onConfirm} loading={loading}>{confirmLabel}</Button>
         </>
       }
     >

@@ -2,7 +2,7 @@
  * Reporting-structure helpers, all derived from each employee's `managerId`.
  * Used by the Org Chart page, employee profiles and the employee form.
  */
-import { fullName } from './format'
+import { fullName } from './format.js'
 
 const byName = (a, b) => fullName(a).localeCompare(fullName(b))
 

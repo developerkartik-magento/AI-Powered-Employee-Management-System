@@ -115,7 +115,7 @@ export default function AiAssistant() {
             <ChatComposer onSend={chat.send} onStop={chat.stop} busy={busy} autoFocus />
             <p className="text-center text-[11px] text-fg-subtle">
               {isDemo
-                ? 'Demo mode: no data leaves your browser. Responses may be incomplete.'
+                ? 'Demo mode: no AI service is used. Responses may be incomplete.'
                 : 'AI responses can be inaccurate. Verify important details.'}
             </p>
           </div>

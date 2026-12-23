@@ -15,13 +15,14 @@ export default function EmployeeCreate() {
     [getNextEmployeeId],
   )
 
-  const handleSubmit = (values) => {
+  const handleSubmit = async (values) => {
     try {
-      const employee = createEmployee(values)
+      const employee = await createEmployee(values)
       toast.success('Employee added', `${fullName(employee)} has been added to the directory.`)
       navigate(`/employees/${employee.id}`)
     } catch (err) {
       toast.error('Could not save employee', err.message)
+      throw err // the form marks the fields the server rejected
     }
   }
 

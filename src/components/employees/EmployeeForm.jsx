@@ -37,7 +37,8 @@ function Section({ title, description, children }) {
 
 /**
  * Add / edit employee form.
- * mode: 'create' | 'edit'. onSubmit(values) may throw; errors become a toast upstream.
+ * mode: 'create' | 'edit'. onSubmit(values) may reject with an ApiError (the page
+ * shows the toast); its field `details` are shown on the form.
  */
 export default function EmployeeForm({ mode = 'create', initialValues, onSubmit, onCancel, onInvalid }) {
   const { employees, departments } = useEmployees()
@@ -92,6 +93,8 @@ export default function EmployeeForm({ mode = 'create', initialValues, onSubmit,
     setSaving(true)
     try {
       await onSubmit(values)
+    } catch (err) {
+      setErrors(err.details ?? {})
     } finally {
       setSaving(false)
     }

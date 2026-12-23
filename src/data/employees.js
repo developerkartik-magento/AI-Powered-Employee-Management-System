@@ -1,5 +1,5 @@
-// Seed employee dataset (32 records). This is the single source used to
-// initialise localStorage; after that, the employee service is the source of truth.
+// Seed employee dataset (32 records). The server loads it into the
+// database (server/src/services/demoData.js); after that, the database is the source of truth.
 //
 // Tuple: [id, firstName, lastName, designation, department, location, joiningDate, managerId, status, phone]
 const rows = [

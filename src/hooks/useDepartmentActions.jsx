@@ -12,39 +12,45 @@ export function useDepartmentActions({ onCreated, onDeleted } = {}) {
   const toast = useToast()
   const [form, setForm] = useState(null) // { department | null }
   const [pendingDelete, setPendingDelete] = useState(null)
+  const [deleting, setDeleting] = useState(false)
 
   const memberCount = pendingDelete ? employees.filter((e) => e.department === pendingDelete.name).length : 0
 
-  const handleSubmit = (values) => {
+  // Rethrows so the form can stay open and mark the fields the server rejected.
+  const handleSubmit = async (values) => {
     try {
       if (form.department) {
-        const updated = updateDepartment(form.department.code, { ...form.department, ...values })
+        const updated = await updateDepartment(form.department.code, { ...form.department, ...values })
         toast.success('Department updated', `${updated.name} was saved.`)
       } else {
-        const created = createDepartment(values)
+        const created = await createDepartment(values)
         toast.success('Department created', `${created.name} was added.`)
         onCreated?.(created)
       }
       setForm(null)
     } catch (err) {
       toast.error('Could not save department', err.message)
+      throw err
     }
   }
 
-  const handleConfirmDelete = () => {
+  const handleConfirmDelete = async () => {
     const department = pendingDelete
-    setPendingDelete(null)
+    setDeleting(true)
     try {
       if (memberCount > 0) {
-        updateDepartment(department.code, { ...department, status: 'Inactive' })
+        await updateDepartment(department.code, { ...department, status: 'Inactive' })
         toast.success('Department marked inactive', `${department.name} keeps its ${memberCount} employees.`)
       } else {
-        deleteDepartment(department.code)
+        await deleteDepartment(department.code)
         toast.success('Department deleted', `${department.name} was removed.`)
         onDeleted?.(department)
       }
     } catch (err) {
       toast.error('Action failed', err.message)
+    } finally {
+      setDeleting(false)
+      setPendingDelete(null)
     }
   }
 
@@ -70,6 +76,7 @@ export function useDepartmentActions({ onCreated, onDeleted } = {}) {
         }
         confirmLabel={blocked ? (pendingDelete?.status === 'Inactive' ? 'Keep inactive' : 'Mark inactive') : 'Delete'}
         variant={blocked ? 'primary' : 'danger'}
+        loading={deleting}
         onConfirm={handleConfirmDelete}
         onCancel={() => setPendingDelete(null)}
       />

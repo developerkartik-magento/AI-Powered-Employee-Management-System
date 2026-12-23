@@ -25,13 +25,14 @@ export default function EmployeeEdit() {
     )
   }
 
-  const handleSubmit = (values) => {
+  const handleSubmit = async (values) => {
     try {
-      const updated = updateEmployee(employee.id, values)
+      const updated = await updateEmployee(employee.id, values)
       toast.success('Changes saved', `${fullName(updated)}'s profile was updated.`)
       navigate(`/employees/${employee.id}`)
     } catch (err) {
       toast.error('Could not save changes', err.message)
+      throw err // the form marks the fields the server rejected
     }
   }
 
